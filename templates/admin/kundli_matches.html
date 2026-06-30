@@ -1,0 +1,242 @@
+{% extends "admin/base.html" %}
+{% block title %}Kundli Matches{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-title" style="display:flex;align-items:center;gap:10px;">
+      <span style="font-size:28px;">🔯</span> Kundli Matches
+    </div>
+    <div class="page-subtitle">Ashtakoot Milan — Profiles with compatible Nakshatra | {{ total_kundli }} kundli pairs · {{ total_mulank }} mulank pairs</div>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('admin_kundli_compare') }}" class="btn btn-primary"><i class="fas fa-balance-scale"></i> Compare Two Profiles</a>
+    <a href="{{ url_for('admin_browse_profiles') }}" class="btn btn-outline"><i class="fas fa-th-large"></i> Browse All</a>
+  </div>
+</div>
+
+<!-- Filter bar -->
+<div class="filter-bar" style="background:var(--navy,#0a1628);border-color:rgba(255,255,255,.1);">
+  <form method="GET" style="display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;">
+    <div class="filter-group">
+      <label style="color:rgba(255,255,255,.5);">MIN KUNDLI SCORE (out of 36)</label>
+      <select name="min_score" class="bs-select" style="width:160px;" onchange="this.form.submit()">
+        {% for s in [12, 18, 21, 24, 27, 28] %}
+        <option value="{{ s }}" {% if min_score==s %}selected{% endif %}>{{ s }}+ Gunas</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="filter-group">
+      <label style="color:rgba(255,255,255,.5);">START WITH GENDER</label>
+      <select name="gender" class="bs-select" style="width:140px;" onchange="this.form.submit()">
+        <option value="Male"   {% if gender=='Male'   %}selected{% endif %}>🤵 Grooms</option>
+        <option value="Female" {% if gender=='Female' %}selected{% endif %}>👰 Brides</option>
+      </select>
+    </div>
+  </form>
+</div>
+
+<!-- ── KUNDLI (ASHTAKOOT) PAIRS ──────────────────────────────── -->
+<div class="card mb-24">
+  <div class="card-header" style="background:linear-gradient(135deg,#2d1b69,#1a3a6e);color:#fff;">
+    <span class="card-title" style="color:#fff;display:flex;align-items:center;gap:10px;">
+      <i class="fas fa-star-and-crescent" style="color:#c4b5fd;"></i>
+      Ashtakoot Milan — Compatible Kundli Pairs
+      <span style="background:rgba(255,255,255,.15);padding:2px 10px;border-radius:12px;font-size:12px;">{{ total_kundli }} pairs</span>
+    </span>
+  </div>
+  {% if pairs %}
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(480px,1fr));gap:0;">
+    {% for pair in pairs %}
+    <div class="kundli-pair-card">
+      <!-- Score ring -->
+      <div class="kp-score">
+        <svg viewBox="0 0 100 100" width="80" height="80">
+          {% set pct = pair.percent / 100 %}
+          {% set color = '#27ae60' if pair.percent >= 75 else ('#f39c12' if pair.percent >= 55 else '#e74c3c') %}
+          <circle cx="50" cy="50" r="38" fill="none" stroke="#e2e8f0" stroke-width="8"/>
+          <circle cx="50" cy="50" r="38" fill="none" stroke="{{ color }}" stroke-width="8"
+                  stroke-dasharray="{{ pct * 238.76 }} 238.76"
+                  stroke-linecap="round"
+                  transform="rotate(-90 50 50)"/>
+          <text x="50" y="46" text-anchor="middle" font-size="18" font-weight="800" fill="#0a1628">{{ pair.score }}</text>
+          <text x="50" y="60" text-anchor="middle" font-size="9" fill="#94a3b8">/ 36</text>
+        </svg>
+        <div class="kp-verdict">{{ pair.verdict }}</div>
+        {% if pair.dosha %}
+        <div class="kp-dosha-warn"><i class="fas fa-exclamation-triangle"></i> {{ pair.dosha[0] }}</div>
+        {% endif %}
+      </div>
+
+      <!-- Groom -->
+      <div class="kp-profile">
+        <div class="kp-avatar">
+          {% if pair.groom.profile_photo %}
+            <img src="/uploads/photos/{{ pair.groom.profile_photo }}" alt="{{ pair.groom.first_name }}"/>
+          {% else %}
+            <div class="kp-avatar-placeholder male"><i class="fas fa-male"></i></div>
+          {% endif %}
+        </div>
+        <div class="kp-info">
+          <div class="kp-pid" style="color:#4d9ef5;">{{ pair.groom.profile_id }}</div>
+          <div class="kp-name">{{ pair.groom.first_name }} {{ pair.groom.last_name }}</div>
+          <div class="kp-meta">{{ pair.groom.city or '—' }} · {{ calc_age(pair.groom.birth_date, pair.groom.birth_year) or '—' }} yrs</div>
+          <div class="kp-nakshatra"><i class="fas fa-star"></i> {{ pair.groom.nakshatra or '—' }}</div>
+        </div>
+      </div>
+
+      <!-- Heart connector -->
+      <div class="kp-connector">
+        <i class="fas fa-heart" style="color:#e74c3c;font-size:22px;"></i>
+      </div>
+
+      <!-- Bride -->
+      <div class="kp-profile">
+        <div class="kp-avatar">
+          {% if pair.bride.profile_photo %}
+            <img src="/uploads/photos/{{ pair.bride.profile_photo }}" alt="{{ pair.bride.first_name }}"/>
+          {% else %}
+            <div class="kp-avatar-placeholder female"><i class="fas fa-female"></i></div>
+          {% endif %}
+        </div>
+        <div class="kp-info">
+          <div class="kp-pid" style="color:#f06bb8;">{{ pair.bride.profile_id }}</div>
+          <div class="kp-name">{{ pair.bride.first_name }} {{ pair.bride.last_name }}</div>
+          <div class="kp-meta">{{ pair.bride.city or '—' }} · {{ calc_age(pair.bride.birth_date, pair.bride.birth_year) or '—' }} yrs</div>
+          <div class="kp-nakshatra"><i class="fas fa-star"></i> {{ pair.bride.nakshatra or '—' }}</div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="kp-actions">
+        <a href="{{ url_for('admin_kundli_compare') }}?pid1={{ pair.groom.id }}&pid2={{ pair.bride.id }}" class="btn btn-sm" style="background:#2d1b69;color:#c4b5fd;border:none;">
+          <i class="fas fa-chart-pie"></i> Detailed Report
+        </a>
+        <a href="{{ url_for('admin_view_profile', pid=pair.groom.id) }}" class="btn btn-ghost btn-sm"><i class="fas fa-user"></i></a>
+        <a href="{{ url_for('admin_view_profile', pid=pair.bride.id) }}" class="btn btn-ghost btn-sm"><i class="fas fa-user"></i></a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state" style="padding:60px;">
+    <i class="fas fa-star-and-crescent"></i>
+    <p>No kundli matches found with {{ min_score }}+ gunas.<br>Try lowering the minimum score or add Nakshatra data to profiles.</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ── MULANK COMPATIBLE PAIRS ────────────────────────────────── -->
+<div class="card">
+  <div class="card-header" style="background:linear-gradient(135deg,#7c2d12,#c0392b);color:#fff;">
+    <span class="card-title" style="color:#fff;display:flex;align-items:center;gap:10px;">
+      <i class="fas fa-hashtag" style="color:#fca5a5;"></i>
+      Mulank Compatibility — Numerology Pairs
+      <span style="background:rgba(255,255,255,.15);padding:2px 10px;border-radius:12px;font-size:12px;">{{ total_mulank }} pairs</span>
+    </span>
+  </div>
+  {% if mulank_pairs %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Groom</th>
+          <th style="text-align:center;">Mulank</th>
+          <th style="text-align:center;">♥</th>
+          <th>Bride</th>
+          <th style="text-align:center;">Mulank</th>
+          <th>Compatibility</th>
+          <th style="text-align:center;">Score</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for mp in mulank_pairs[:50] %}
+        <tr>
+          <td>
+            <div class="profile-card">
+              {% if mp.boy.profile_photo %}<img src="/uploads/photos/{{ mp.boy.profile_photo }}" class="profile-avatar"/>
+              {% else %}<div class="profile-avatar-placeholder">{{ mp.boy.first_name[0] }}</div>{% endif %}
+              <div class="profile-info">
+                <div class="pid">{{ mp.boy.profile_id }}</div>
+                <div class="pname">{{ mp.boy.first_name }} {{ mp.boy.last_name }}</div>
+              </div>
+            </div>
+          </td>
+          <td style="text-align:center;">
+            <span style="width:36px;height:36px;background:linear-gradient(135deg,#1a3a6e,#2563eb);color:#fff;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;">{{ mp.m1 }}</span>
+          </td>
+          <td style="text-align:center;color:#e74c3c;font-size:18px;">❤</td>
+          <td>
+            <div class="profile-card">
+              {% if mp.girl.profile_photo %}<img src="/uploads/photos/{{ mp.girl.profile_photo }}" class="profile-avatar"/>
+              {% else %}<div class="profile-avatar-placeholder">{{ mp.girl.first_name[0] }}</div>{% endif %}
+              <div class="profile-info">
+                <div class="pid" style="color:#f06bb8;">{{ mp.girl.profile_id }}</div>
+                <div class="pname">{{ mp.girl.first_name }} {{ mp.girl.last_name }}</div>
+              </div>
+            </div>
+          </td>
+          <td style="text-align:center;">
+            <span style="width:36px;height:36px;background:linear-gradient(135deg,#831843,#ec4899);color:#fff;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;">{{ mp.m2 }}</span>
+          </td>
+          <td>
+            <span class="badge {% if mp.compat.score >= 80 %}badge-active{% elif mp.compat.score >= 60 %}badge-pending{% else %}badge-inactive{% endif %}">
+              {{ mp.compat.level }}
+            </span>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">{{ mp.compat.m1_name }} + {{ mp.compat.m2_name }}</div>
+          </td>
+          <td style="text-align:center;">
+            <div style="font-size:18px;font-weight:800;color:{% if mp.compat.score>=80 %}#27ae60{% elif mp.compat.score>=60 %}#f39c12{% else %}#e74c3c{% endif %};">
+              {{ mp.compat.score }}%
+            </div>
+          </td>
+          <td>
+            <a href="{{ url_for('admin_kundli_compare') }}?pid1={{ mp.boy.id }}&pid2={{ mp.girl.id }}" class="btn btn-ghost btn-sm" title="Compare"><i class="fas fa-balance-scale"></i></a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if mulank_pairs|length > 50 %}
+  <div style="text-align:center;padding:12px;color:var(--text-muted);font-size:13px;">
+    Showing 50 of {{ mulank_pairs|length }} pairs
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="empty-state"><i class="fas fa-hashtag"></i><p>No mulank pairs found. Add birth dates to profiles to enable numerology matching.</p></div>
+  {% endif %}
+</div>
+
+{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="/static/css/browse.css"/>
+<style>
+.kundli-pair-card {
+  display: flex; align-items: center; gap: 12px;
+  padding: 20px; border-bottom: 1px solid var(--border);
+  flex-wrap: wrap; transition: background .18s;
+}
+.kundli-pair-card:hover { background: var(--surface2); }
+.kp-score { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 90px; }
+.kp-verdict { font-size: 10px; font-weight: 700; color: #7c3aed; text-align: center; max-width: 90px; }
+.kp-dosha-warn { font-size: 10px; color: #e74c3c; display: flex; align-items: center; gap: 3px; }
+.kp-profile { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 140px; }
+.kp-avatar img, .kp-avatar-placeholder {
+  width: 52px; height: 52px; border-radius: 50%; object-fit: cover;
+  border: 2px solid var(--border); flex-shrink: 0;
+}
+.kp-avatar-placeholder {
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+}
+.kp-avatar-placeholder.male   { background: #ebf4fb; color: #2980b9; }
+.kp-avatar-placeholder.female { background: #fce4f1; color: #e91e8c; }
+.kp-pid    { font-size: 11px; font-weight: 700; }
+.kp-name   { font-size: 13.5px; font-weight: 600; color: var(--text); }
+.kp-meta   { font-size: 11.5px; color: var(--text-muted); }
+.kp-nakshatra { font-size: 11px; color: #7c3aed; font-weight: 600; display: flex; align-items: center; gap: 4px; }
+.kp-connector { font-size: 20px; flex-shrink: 0; }
+.kp-actions { display: flex; gap: 6px; margin-left: auto; flex-shrink: 0; }
+</style>
+{% endblock %}

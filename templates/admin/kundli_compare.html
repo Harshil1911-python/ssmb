@@ -1,0 +1,220 @@
+{% extends "admin/base.html" %}
+{% block title %}Kundli Comparison{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-title">⚖️ Kundli Comparison</div>
+    <div class="page-subtitle">Ashtakoot Milan — Side-by-side compatibility analysis</div>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('admin_kundli_matches') }}" class="btn btn-outline"><i class="fas fa-list"></i> All Matches</a>
+  </div>
+</div>
+
+<!-- Profile selector -->
+<div class="card mb-24">
+  <div class="card-header"><span class="card-title"><i class="fas fa-search" style="color:var(--primary);"></i> Select Two Profiles to Compare</span></div>
+  <div class="card-body">
+    <form method="GET" style="display:grid;grid-template-columns:1fr auto 1fr auto;gap:16px;align-items:flex-end;">
+      <div class="form-group">
+        <label>🤵 Groom / Profile 1</label>
+        <select name="pid1" class="w-full" style="padding:10px 14px;border:1px solid var(--border);border-radius:8px;font-family:var(--font-body);">
+          <option value="">— Select Profile —</option>
+          {% for p in profiles_list %}
+          <option value="{{ p.id }}" {% if pid1==p.id %}selected{% endif %}>
+            {{ p.profile_id }} — {{ p.first_name }} {{ p.last_name }} ({{ p.gender }}) {% if p.nakshatra %}· {{ p.nakshatra }}{% endif %}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="display:flex;align-items:center;padding-bottom:2px;font-size:22px;">❤️</div>
+      <div class="form-group">
+        <label>👰 Bride / Profile 2</label>
+        <select name="pid2" style="padding:10px 14px;border:1px solid var(--border);border-radius:8px;font-family:var(--font-body);width:100%;">
+          <option value="">— Select Profile —</option>
+          {% for p in profiles_list %}
+          <option value="{{ p.id }}" {% if pid2==p.id %}selected{% endif %}>
+            {{ p.profile_id }} — {{ p.first_name }} {{ p.last_name }} ({{ p.gender }}) {% if p.nakshatra %}· {{ p.nakshatra }}{% endif %}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary"><i class="fas fa-chart-pie"></i> Compare</button>
+    </form>
+  </div>
+</div>
+
+{% if p1 and p2 and result %}
+
+<!-- ── PROFILE COMPARISON HEADER ─────────────────────────────── -->
+<div style="display:grid;grid-template-columns:1fr auto 1fr;gap:0;background:linear-gradient(135deg,#0a1628,#1a3a6e);border-radius:16px;overflow:hidden;margin-bottom:24px;">
+
+  <!-- Groom -->
+  <div style="padding:28px;text-align:center;">
+    {% if p1.profile_photo %}
+      <img src="/uploads/photos/{{ p1.profile_photo }}" style="width:90px;height:110px;object-fit:cover;border-radius:12px;border:3px solid rgba(77,158,245,.5);margin-bottom:12px;"/>
+    {% else %}
+      <div style="width:90px;height:110px;background:rgba(77,158,245,.15);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:44px;margin:0 auto 12px;">🤵</div>
+    {% endif %}
+    <div style="font-size:11px;font-weight:700;letter-spacing:.06em;color:#4d9ef5;margin-bottom:4px;">{{ p1.profile_id }}</div>
+    <div style="font-size:18px;font-weight:700;color:#fff;margin-bottom:4px;">{{ p1.first_name }} {{ p1.last_name }}</div>
+    <div style="font-size:12px;color:rgba(255,255,255,.6);">{{ p1.age or '—' }} yrs · {{ p1.city or '—' }}</div>
+    {% if p1.nakshatra %}<div style="font-size:11.5px;color:#c4b5fd;margin-top:6px;">⭐ {{ p1.nakshatra }}</div>{% endif %}
+    {% if p1.rashi %}<div style="font-size:11px;color:rgba(255,255,255,.5);">🌙 {{ p1.rashi }}</div>{% endif %}
+    {% if p1.mulank %}<div style="font-size:11px;color:rgba(255,255,255,.5);margin-top:4px;"># Mulank {{ p1.mulank }} · Bhagyank {{ p1.bhagyank or '?' }}</div>{% endif %}
+  </div>
+
+  <!-- Score centre -->
+  <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 24px;border-left:1px solid rgba(255,255,255,.08);border-right:1px solid rgba(255,255,255,.08);">
+    <svg viewBox="0 0 130 130" width="130" height="130">
+      {% set pct = result.percent / 100 %}
+      {% set clr = '#27ae60' if result.percent >= 75 else ('#f39c12' if result.percent >= 55 else '#e74c3c') %}
+      <circle cx="65" cy="65" r="54" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="12"/>
+      <circle cx="65" cy="65" r="54" fill="none" stroke="{{ clr }}" stroke-width="12"
+              stroke-dasharray="{{ pct * 339.29 }} 339.29"
+              stroke-linecap="round"
+              transform="rotate(-90 65 65)"/>
+      <text x="65" y="60" text-anchor="middle" font-size="30" font-weight="800" fill="white">{{ result.total }}</text>
+      <text x="65" y="80" text-anchor="middle" font-size="13" fill="rgba(255,255,255,.5)">out of 36</text>
+    </svg>
+    <div style="color:{{ clr }};font-size:14px;font-weight:700;text-align:center;margin-top:6px;">{{ result.verdict }}</div>
+    <div style="color:rgba(255,255,255,.5);font-size:12px;margin-top:4px;">{{ result.percent }}% Compatible</div>
+    {% if result.dosha %}
+    <div style="margin-top:10px;background:rgba(231,76,60,.2);border:1px solid rgba(231,76,60,.4);border-radius:8px;padding:8px 14px;text-align:center;">
+      {% for d in result.dosha %}
+      <div style="font-size:11px;color:#fca5a5;"><i class="fas fa-exclamation-triangle"></i> {{ d }}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Bride -->
+  <div style="padding:28px;text-align:center;">
+    {% if p2.profile_photo %}
+      <img src="/uploads/photos/{{ p2.profile_photo }}" style="width:90px;height:110px;object-fit:cover;border-radius:12px;border:3px solid rgba(240,107,184,.5);margin-bottom:12px;"/>
+    {% else %}
+      <div style="width:90px;height:110px;background:rgba(240,107,184,.15);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:44px;margin:0 auto 12px;">👰</div>
+    {% endif %}
+    <div style="font-size:11px;font-weight:700;letter-spacing:.06em;color:#f06bb8;margin-bottom:4px;">{{ p2.profile_id }}</div>
+    <div style="font-size:18px;font-weight:700;color:#fff;margin-bottom:4px;">{{ p2.first_name }} {{ p2.last_name }}</div>
+    <div style="font-size:12px;color:rgba(255,255,255,.6);">{{ p2.age or '—' }} yrs · {{ p2.city or '—' }}</div>
+    {% if p2.nakshatra %}<div style="font-size:11.5px;color:#c4b5fd;margin-top:6px;">⭐ {{ p2.nakshatra }}</div>{% endif %}
+    {% if p2.rashi %}<div style="font-size:11px;color:rgba(255,255,255,.5);">🌙 {{ p2.rashi }}</div>{% endif %}
+    {% if p2.mulank %}<div style="font-size:11px;color:rgba(255,255,255,.5);margin-top:4px;"># Mulank {{ p2.mulank }} · Bhagyank {{ p2.bhagyank or '?' }}</div>{% endif %}
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+
+  <!-- ── ASHTAKOOT KOOTS ────────────────────────────────────── -->
+  <div class="card">
+    <div class="card-header" style="background:#2d1b69;color:#fff;">
+      <span class="card-title" style="color:#fff;"><i class="fas fa-star-and-crescent" style="color:#c4b5fd;"></i> Ashtakoot Milan — 8 Koots</span>
+    </div>
+    <div class="card-body" style="padding:16px;">
+      {% for name, koot in result.koots.items() %}
+      {% set pct = koot.score / koot.max %}
+      {% set clr = '#27ae60' if pct >= 0.75 else ('#f39c12' if pct >= 0.4 else '#e74c3c') %}
+      <div style="margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+          <div>
+            <span style="font-size:12.5px;font-weight:700;color:var(--text);">{{ name }}</span>
+            <span style="font-size:11px;color:var(--text-muted);margin-left:6px;">{{ koot.desc }}</span>
+          </div>
+          <span style="font-size:14px;font-weight:800;color:{{ clr }};">{{ koot.score }} / {{ koot.max }}</span>
+        </div>
+        <div style="height:8px;background:var(--border);border-radius:4px;overflow:hidden;">
+          <div style="height:100%;width:{{ pct*100 }}%;background:{{ clr }};border-radius:4px;transition:width .4s;"></div>
+        </div>
+      </div>
+      {% endfor %}
+
+      <!-- Total -->
+      <div style="border-top:2px solid var(--border);padding-top:14px;margin-top:4px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:14px;font-weight:700;">Total Gunas</span>
+          <span style="font-size:24px;font-weight:900;color:{% if result.percent>=75 %}#27ae60{% elif result.percent>=55 %}#f39c12{% else %}#e74c3c{% endif %};">
+            {{ result.total }} / 36
+          </span>
+        </div>
+        <div style="height:10px;background:var(--border);border-radius:5px;margin-top:8px;overflow:hidden;">
+          <div style="height:100%;width:{{ result.percent }}%;background:linear-gradient(90deg,#c0392b,#e74c3c,#f39c12,#27ae60);border-radius:5px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MULANK COMPATIBILITY ──────────────────────────────── -->
+  <div>
+    <div class="card mb-16">
+      <div class="card-header" style="background:#7c2d12;color:#fff;">
+        <span class="card-title" style="color:#fff;"><i class="fas fa-hashtag" style="color:#fca5a5;"></i> Mulank / Numerology</span>
+      </div>
+      <div class="card-body" style="padding:16px;">
+        {% if mulank_compat and mulank_compat.score > 0 %}
+        <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-bottom:16px;">
+          <div style="text-align:center;">
+            <div style="width:56px;height:56px;background:linear-gradient(135deg,#1a3a6e,#2563eb);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;margin:0 auto 6px;">{{ p1.mulank or '?' }}</div>
+            <div style="font-size:10.5px;color:var(--text-muted);">{{ mulank_compat.m1_name }}</div>
+          </div>
+          <div style="text-align:center;">
+            <div style="font-size:22px;font-weight:800;color:{% if mulank_compat.score>=80 %}#27ae60{% elif mulank_compat.score>=60 %}#f39c12{% else %}#e74c3c{% endif %};">{{ mulank_compat.score }}%</div>
+            <div style="font-size:11px;color:var(--text-muted);">{{ mulank_compat.level }}</div>
+          </div>
+          <div style="text-align:center;">
+            <div style="width:56px;height:56px;background:linear-gradient(135deg,#831843,#ec4899);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;margin:0 auto 6px;">{{ p2.mulank or '?' }}</div>
+            <div style="font-size:10.5px;color:var(--text-muted);">{{ mulank_compat.m2_name }}</div>
+          </div>
+        </div>
+        <div style="background:var(--surface2);border-radius:8px;padding:12px;font-size:12.5px;color:var(--text-secondary);text-align:center;">
+          {{ mulank_compat.message }}
+        </div>
+        {% else %}
+        <div class="empty-state" style="padding:24px;"><i class="fas fa-hashtag"></i><p>Birth dates needed for Mulank calculation</p></div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Quick summary card -->
+    <div class="card">
+      <div class="card-header"><span class="card-title"><i class="fas fa-clipboard-check" style="color:var(--primary);"></i> Compatibility Summary</span></div>
+      <div class="card-body" style="padding:16px;">
+        {% set items = [
+          ('Kundli Score', result.total|string + ' / 36 (' + result.percent|string + '%)', result.percent >= 55),
+          ('Verdict', result.verdict, result.percent >= 55),
+          ('Dosha', (result.dosha|join(', ') if result.dosha else 'None detected'), not result.dosha),
+          ('Mulank', (mulank_compat.level if mulank_compat else 'N/A'), mulank_compat and mulank_compat.score >= 60 if mulank_compat else False),
+          ('Religion Match', ('Yes' if p1.religion == p2.religion else 'Different'), p1.religion == p2.religion),
+          ('Caste Match', ('Yes' if p1.caste == p2.caste else 'Different'), p1.caste == p2.caste),
+          ('Manglik', (('Both' if p1.manglik=='Yes' and p2.manglik=='Yes' else ('One is Manglik' if p1.manglik=='Yes' or p2.manglik=='Yes' else 'None')), False) [0], not (p1.manglik=='Yes' or p2.manglik=='Yes')),
+        ] %}
+        {% for label, val, good in items %}
+        <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border-light);font-size:13px;">
+          <span style="color:var(--text-secondary);font-weight:500;">{{ label }}</span>
+          <span style="font-weight:600;color:{% if good %}#27ae60{% else %}#e74c3c{% endif %};">{{ val }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Print button -->
+<div style="margin-top:20px;text-align:center;padding-bottom:32px;">
+  <button onclick="window.print()" class="btn btn-outline"><i class="fas fa-print"></i> Print Report</button>
+  <a href="{{ url_for('admin_kundli_matches') }}" class="btn btn-outline"><i class="fas fa-arrow-left"></i> Back to All Matches</a>
+</div>
+
+{% elif pid1 or pid2 %}
+<div class="card"><div class="empty-state" style="padding:60px;"><i class="fas fa-balance-scale"></i><p>Please select two profiles to compare.</p></div></div>
+{% else %}
+<div class="card">
+  <div style="padding:60px;text-align:center;color:var(--text-muted);">
+    <div style="font-size:56px;margin-bottom:16px;">⚖️</div>
+    <h3 style="font-family:var(--font-display);font-size:22px;margin-bottom:10px;">Compare Two Profiles</h3>
+    <p>Select a Groom and a Bride above to see full Ashtakoot Milan, Mulank compatibility, and dosha analysis.</p>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

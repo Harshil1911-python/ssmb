@@ -1,0 +1,41 @@
+{% extends "admin/base.html" %}
+{% block title %}Audit Logs{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">Audit Logs</div>
+  <div class="page-subtitle">Complete activity trail – {{ pagination.total }} entries</div>
+</div>
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Action</th><th>Entity</th><th>Description</th><th>User</th><th>IP</th><th>Time</th></tr></thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td><strong style="font-size:12.5px;">{{ log.action.replace('_',' ').title() }}</strong></td>
+          <td style="font-size:12px;">{{ log.entity_type or '—' }} {% if log.entity_id %}#{{ log.entity_id }}{% endif %}</td>
+          <td style="font-size:12.5px;color:var(--text-secondary);">{{ log.description or '—' }}</td>
+          <td style="font-size:12px;">{{ log.user.username if log.user else 'Public' }}</td>
+          <td style="font-size:11px;color:var(--text-muted);font-family:monospace;">{{ log.ip_address or '—' }}</td>
+          <td style="font-size:11.5px;color:var(--text-muted);white-space:nowrap;">{{ log.created_at|datefmt('%d %b %H:%M') }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6"><div class="empty-state"><i class="fas fa-history"></i><p>No logs yet</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if pagination.total_pages > 1 %}
+<div class="pagination-wrap">
+  {% for pg in range(1, pagination.total_pages + 1) %}
+    {% if pg == pagination.page %}
+      <span class="page-link active">{{ pg }}</span>
+    {% elif pg == 1 or pg == pagination.total_pages or (pg >= pagination.page - 2 and pg <= pagination.page + 2) %}
+      <a class="page-link" href="{{ url_for('admin_logs', page=pg) }}">{{ pg }}</a>
+    {% endif %}
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

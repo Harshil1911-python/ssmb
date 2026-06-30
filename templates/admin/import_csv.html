@@ -1,0 +1,33 @@
+{% extends "admin/base.html" %}
+{% block title %}Import CSV{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">Import Profiles from CSV</div>
+  <div class="page-actions">
+    <a href="{{ url_for('admin_csv_template') }}" class="btn btn-outline"><i class="fas fa-download"></i> Download Template</a>
+  </div>
+</div>
+<div style="max-width:600px;">
+  <div class="card">
+    <div class="card-header"><span class="card-title"><i class="fas fa-file-import" style="color:var(--primary);"></i> Upload CSV File</span></div>
+    <div class="card-body">
+      <div style="background:var(--primary-bg);border:1px solid var(--primary);border-radius:var(--radius);padding:14px;margin-bottom:20px;font-size:13px;color:var(--primary-dark);">
+        <strong><i class="fas fa-info-circle"></i> Instructions:</strong><br/>
+        1. Download the CSV template above<br/>
+        2. Fill in profile data following the format<br/>
+        3. Upload the completed CSV file below<br/>
+        4. Profiles will be imported as Approved/Active
+      </div>
+      <form method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <div class="form-group" style="margin-bottom:20px;">
+          <label>CSV File <span class="req">*</span></label>
+          <input type="file" name="csv_file" accept=".csv" required/>
+          <span class="form-hint">Only CSV files · Use the template for correct column format</span>
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-upload"></i> Import Profiles</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

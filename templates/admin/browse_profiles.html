@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <meta name="csrf-token" content="{{ csrf_token() }}"/>
+  <title>Browse Profiles | {{ bureau_name }}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link rel="stylesheet" href="/static/css/main.css"/>
+  <link rel="stylesheet" href="/static/css/browse.css"/>
+</head>
+<body class="browse-body">
+
+<!-- ── SIDEBAR FILTERS ─────────────────────────────────────── -->
+<aside class="browse-sidebar" id="browseSidebar">
+  <div class="bs-header">
+    <div class="bs-logo">
+      {% if bureau_logo %}<img src="/uploads/logos/{{ bureau_logo }}" alt="Logo"/>
+      {% else %}<div class="bs-logo-icon"><i class="fas fa-heart"></i></div>{% endif %}
+    </div>
+    <div class="bs-title">
+      <span class="bs-bureau">{{ bureau_name }}</span>
+      <span class="bs-sub">Marriage Bureau</span>
+    </div>
+    <a href="{{ url_for('admin_dashboard') }}" class="bs-back" title="Back to Admin">
+      <i class="fas fa-th-large"></i>
+    </a>
+  </div>
+
+  <!-- Currency/Region pill (like UAE-AED in screenshot) -->
+  <div class="bs-region-pill">
+    <i class="fas fa-map-marker-alt"></i>
+    <span>{{ bureau_city }} — India</span>
+  </div>
+
+  <form id="filterForm" method="GET" action="{{ url_for('admin_browse_profiles') }}">
+    <div class="bs-search-wrap">
+      <i class="fas fa-search"></i>
+      <input type="text" name="search" value="{{ filters.get('search','') }}"
+             placeholder="Search by name, city, ID…" id="bsSearch"/>
+    </div>
+
+    <div class="bs-filter-group">
+      <div class="bs-filter-label">GENDER</div>
+      <div class="bs-pills">
+        <label class="bs-pill {% if not filters.get('gender') %}active{% endif %}">
+          <input type="radio" name="gender" value=""/> All
+        </label>
+        <label class="bs-pill {% if filters.get('gender')=='Male' %}active{% endif %}">
+          <input type="radio" name="gender" value="Male" {% if filters.get('gender')=='Male' %}checked{% endif %}/> 🤵 Groom
+        </label>
+        <label class="bs-pill {% if filters.get('gender')=='Female' %}active{% endif %}">
+          <input type="radio" name="gender" value="Female" {% if filters.get('gender')=='Female' %}checked{% endif %}/> 👰 Bride
+        </label>
+      </div>
+    </div>
+
+    <div class="bs-filter-group">
+      <div class="bs-filter-label">MARITAL STATUS</div>
+      <select name="marital" class="bs-select">
+        <option value="">All</option>
+        {% for ms in ['Never Married','Divorced','Widowed','Separated'] %}
+        <option {% if filters.get('marital')==ms %}selected{% endif %}>{{ ms }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="bs-filter-group">
+      <div class="bs-filter-label">CASTE</div>
+      <select name="caste" class="bs-select">
+        <option value="">All Castes</option>
+        {% for c in castes %}<option {% if filters.get('caste')==c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+      </select>
+    </div>
+
+    <div class="bs-filter-group">
+      <div class="bs-filter-label">CITY / AREA</div>
+      <input type="text" name="city" value="{{ filters.get('city','') }}"
+             class="bs-input" placeholder="e.g. Surat, Mumbai…"/>
+    </div>
+
+    <div class="bs-filter-group">
+      <div class="bs-filter-label">AGE RANGE</div>
+      <div class="bs-range-row">
+        <div class="bs-range-box">
+          <span>Min</span>
+          <input type="number" name="age_min" value="{{ filters.get('age_min','') }}" min="18" max="70" class="bs-num"/>
+        </div>
+        <span class="bs-dash">—</span>
+        <div class="bs-range-box">
+          <span>Max</span>
+          <input type="number" name="age_max" value="{{ filters.get('age_max','') }}" min="18" max="70" class="bs-num"/>
+        </div>
+      </div>
+    </div>
+
+    <div class="bs-filter-group">
+      <div class="bs-filter-label">HEIGHT (cm)</div>
+      <div class="bs-range-row">
+        <div class="bs-range-box"><span>Min</span><input type="number" name="height_min" value="{{ filters.get('height_min','') }}" class="bs-num" min="140" max="220"/></div>
+        <span class="bs-dash">—</span>
+        <div class="bs-range-box"><span>Max</span><input type="number" name="height_max" value="{{ filters.get('height_max','') }}" class="bs-num" min="140" max="220"/></div>
+      </div>
+    </div>
+
+    <div class="bs-filter-group">
+      <div class="bs-filter-label">EDUCATION</div>
+      <select name="education" class="bs-select">
+        <option value="">Any</option>
+        {% for e in ['Below 10th','12th Pass','Diploma','B.A.','B.Com','B.Sc','B.Tech / B.E.','BBA','MBA','MCA','M.Tech','Ph.D','CA','MBBS','LLB'] %}
+        <option {% if filters.get('education')==e %}selected{% endif %}>{{ e }}</option>{% endfor %}
+      </select>
+    </div>
+
+    <div class="bs-filter-group">
+      <div class="bs-filter-label">OCCUPATION</div>
+      <select name="occupation" class="bs-select">
+        <option value="">Any</option>
+        {% for o in ['Government Job','Private Job','Business / Self-Employed','Professional','Not Working','Student'] %}
+        <option {% if filters.get('occupation')==o %}selected{% endif %}>{{ o }}</option>{% endfor %}
+      </select>
+    </div>
+
+    <div class="bs-filter-group">
+      <div class="bs-filter-label">ANNUAL INCOME</div>
+      <select name="income" class="bs-select">
+        <option value="">Any</option>
+        {% for i in ['Below 1 LPA','1-3 LPA','3-5 LPA','5-10 LPA','10-20 LPA','20 LPA+'] %}
+        <option {% if filters.get('income')==i %}selected{% endif %}>{{ i }}</option>{% endfor %}
+      </select>
+    </div>
+
+    <div class="bs-filter-group">
+      <div class="bs-filter-label">BEDROOMS (Children)</div>
+      <select name="children" class="bs-select">
+        <option value="">Any</option>
+        <option value="0" {% if filters.get('children')=='0' %}selected{% endif %}>No Children</option>
+        <option value="1" {% if filters.get('children')=='1' %}selected{% endif %}>Has Children</option>
+      </select>
+    </div>
+
+    <div class="bs-filter-group">
+      <div class="bs-filter-label">MANGLIK</div>
+      <select name="manglik" class="bs-select">
+        <option value="">Any</option>
+        <option {% if filters.get('manglik')=='No' %}selected{% endif %}>No</option>
+        <option {% if filters.get('manglik')=='Yes' %}selected{% endif %}>Yes</option>
+        <option value="Partial / Anshik" {% if filters.get('manglik')=='Partial / Anshik' %}selected{% endif %}>Partial</option>
+      </select>
+    </div>
+
+    <div class="bs-filter-group">
+      <div class="bs-filter-label">RASHI (MOON SIGN)</div>
+      <select name="rashi" class="bs-select">
+        <option value="">Any</option>
+        {% for r in ['Mesh (Aries)','Vrishabh (Taurus)','Mithun (Gemini)','Kark (Cancer)','Simha (Leo)','Kanya (Virgo)','Tula (Libra)','Vrischik (Scorpio)','Dhanu (Sagittarius)','Makar (Capricorn)','Kumbh (Aquarius)','Meen (Pisces)'] %}
+        <option {% if filters.get('rashi')==r %}selected{% endif %}>{{ r }}</option>{% endfor %}
+      </select>
+    </div>
+
+    <div class="bs-filter-group">
+      <div class="bs-filter-label">NAKSHATRA</div>
+      <select name="nakshatra" class="bs-select">
+        <option value="">Any</option>
+        {% for n in ['Ashwini','Bharani','Krittika','Rohini','Mrigashira','Ardra','Punarvasu','Pushya','Ashlesha','Magha','Purva Phalguni','Uttara Phalguni','Hasta','Chitra','Swati','Vishakha','Anuradha','Jyeshtha','Mula','Purva Ashadha','Uttara Ashadha','Shravana','Dhanishtha','Shatabhisha','Purva Bhadrapada','Uttara Bhadrapada','Revati'] %}
+        <option {% if filters.get('nakshatra')==n %}selected{% endif %}>{{ n }}</option>{% endfor %}
+      </select>
+    </div>
+
+    <div class="bs-filter-group">
+      <div class="bs-filter-label">MULANK (BIRTH NUMBER)</div>
+      <div class="bs-pills bs-pills-grid">
+        {% for n in range(1,10) %}
+        <label class="bs-pill {% if filters.get('mulank')==n|string %}active{% endif %}">
+          <input type="radio" name="mulank" value="{{ n }}" {% if filters.get('mulank')==n|string %}checked{% endif %}/> {{ n }}
+        </label>
+        {% endfor %}
+        <label class="bs-pill {% if not filters.get('mulank') %}active{% endif %}">
+          <input type="radio" name="mulank" value=""/> All
+        </label>
+      </div>
+    </div>
+
+    <div class="bs-filter-group">
+      <div class="bs-filter-label">VERIFIED ONLY</div>
+      <label class="bs-toggle-label">
+        <input type="checkbox" name="verified" value="1" {% if filters.get('verified') %}checked{% endif %} class="bs-toggle-input"/>
+        <span class="bs-toggle-track"></span>
+        <span>Show verified profiles only</span>
+      </label>
+    </div>
+
+    <div class="bs-filter-actions">
+      <button type="submit" class="bs-btn-apply"><i class="fas fa-search"></i> Apply Filters</button>
+      <a href="{{ url_for('admin_browse_profiles') }}" class="bs-btn-clear"><i class="fas fa-times"></i> Clear All Filters</a>
+    </div>
+  </form>
+
+  <div class="bs-found">Found: <strong>{{ pagination.total }}</strong></div>
+</aside>
+
+<!-- ── MAIN CONTENT ───────────────────────────────────────── -->
+<main class="browse-main">
+
+  <!-- Topbar -->
+  <div class="browse-topbar">
+    <div class="bt-left">
+      <button class="bt-toggle-sidebar" onclick="toggleBrowseSidebar()"><i class="fas fa-sliders-h"></i></button>
+      <h1 class="bt-title">PROFILES</h1>
+      <span class="bt-count">{{ pagination.total }} found</span>
+    </div>
+    <div class="bt-right">
+      <!-- View toggle -->
+      <div class="bt-view-toggle">
+        <button class="btv-btn active" id="btnGrid" onclick="setView('grid')"><i class="fas fa-th-large"></i></button>
+        <button class="btv-btn" id="btnList" onclick="setView('list')"><i class="fas fa-list"></i></button>
+      </div>
+      <!-- Sort -->
+      <select class="bt-sort" onchange="applySort(this.value)">
+        <option value="newest" {% if sort=='newest' %}selected{% endif %}>Newest First</option>
+        <option value="oldest" {% if sort=='oldest' %}selected{% endif %}>Oldest First</option>
+        <option value="age_asc" {% if sort=='age_asc' %}selected{% endif %}>Age ↑</option>
+        <option value="age_desc" {% if sort=='age_desc' %}selected{% endif %}>Age ↓</option>
+        <option value="height" {% if sort=='height' %}selected{% endif %}>Height ↓</option>
+      </select>
+      <!-- Special pages -->
+      <a href="{{ url_for('admin_kundli_matches') }}" class="bt-special-btn kundli">
+        <i class="fas fa-star-and-crescent"></i> Kundli Matches
+      </a>
+      <a href="{{ url_for('admin_kundli_compare') }}" class="bt-special-btn compare">
+        <i class="fas fa-balance-scale"></i> Compare
+      </a>
+      <!-- Region pill -->
+      <div class="bt-region">
+        <img src="https://cdnjs.cloudflare.com/ajax/libs/flag-icons/6.6.6/flags/4x3/in.svg" style="width:20px;border-radius:2px;" onerror="this.style.display='none'"/>
+        {{ bureau_city }} — IND
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile Grid -->
+  <div class="profile-grid" id="profileGrid">
+    {% for p in pagination.rows %}
+    <div class="pc-card" onclick="openProfileModal({{ p.id }})" data-id="{{ p.id }}">
+
+      <!-- Photo -->
+      <div class="pc-photo-wrap">
+        {% if p.profile_photo %}
+          <img src="/uploads/photos/{{ p.profile_photo }}" class="pc-photo" loading="lazy" alt="{{ p.first_name }}"/>
+        {% else %}
+          <div class="pc-photo-placeholder">
+            <i class="fas fa-{{ 'male' if p.gender=='Male' else 'female' }}"></i>
+          </div>
+        {% endif %}
+
+        <!-- Badges overlay -->
+        <div class="pc-badges">
+          {% if p.is_verified %}<span class="pc-badge verified"><i class="fas fa-check-circle"></i></span>{% endif %}
+          {% if p.biodata_image %}<span class="pc-badge has-biodata"><i class="fas fa-image"></i></span>{% endif %}
+        </div>
+
+        <!-- Gender pill -->
+        <div class="pc-gender-pill {{ 'male' if p.gender=='Male' else 'female' }}">
+          {{ '🤵 GROOM' if p.gender=='Male' else '👰 BRIDE' }}
+        </div>
+
+        <!-- Shortlist heart -->
+        <button class="pc-heart {% if p.id in shortlisted_ids %}active{% endif %}"
+                onclick="event.stopPropagation(); toggleShortlistBrowse({{ p.id }}, this)"
+                title="Shortlist">
+          <i class="fas fa-heart"></i>
+        </button>
+      </div>
+
+      <!-- Info -->
+      <div class="pc-info">
+        <div class="pc-id"># {{ p.profile_id }}</div>
+        <div class="pc-name">{{ p.full_name|upper }}</div>
+        <div class="pc-location">
+          <i class="fas fa-map-marker-alt"></i>
+          {{ p.city or '—' }}{% if p.state %}, {{ p.state }}{% endif %}
+        </div>
+
+        <!-- Tags row -->
+        <div class="pc-tags">
+          {% if p.marital_status %}<span class="pc-tag">{{ p.marital_status }}</span>{% endif %}
+          {% if p.gender == 'Male' and p.occupation %}<span class="pc-tag">{{ p.occupation[:18] }}</span>{% endif %}
+          {% if p.gender == 'Female' and p.education %}<span class="pc-tag">{{ p.education }}</span>{% endif %}
+          {% if p.height_ft %}<span class="pc-tag">{{ p.height_ft }}</span>{% endif %}
+          {% if p.age %}<span class="pc-tag">{{ p.age }} yrs</span>{% endif %}
+        </div>
+
+        <!-- Mulank + Rashi -->
+        {% if p.mulank or p.rashi %}
+        <div class="pc-astro">
+          {% if p.mulank %}<span class="pc-astro-item"><i class="fas fa-hashtag"></i> Mulank {{ p.mulank }}</span>{% endif %}
+          {% if p.rashi %}<span class="pc-astro-item"><i class="fas fa-moon"></i> {{ p.rashi.split('(')[0].strip() }}</span>{% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Price row (Income like AED in screenshot) -->
+        <div class="pc-income">
+          {% if p.annual_income %}
+            <i class="fas fa-rupee-sign"></i> {{ p.annual_income }}
+          {% else %}
+            Income N/A
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="pc-empty">
+      <i class="fas fa-users"></i>
+      <p>No profiles found matching your filters.</p>
+      <a href="{{ url_for('admin_browse_profiles') }}" class="bs-btn-clear mt-16">Clear Filters</a>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Pagination -->
+  {% if pagination.total_pages > 1 %}
+  <div class="browse-pagination">
+    {% if pagination.has_prev %}
+      <a class="bp-btn" href="{{ url_for('admin_browse_profiles', page=pagination.prev_num, **filters) }}"><i class="fas fa-chevron-left"></i></a>
+    {% endif %}
+    {% for pg in range(1, pagination.total_pages + 1) %}
+      {% if pg == pagination.page %}
+        <span class="bp-btn active">{{ pg }}</span>
+      {% elif pg == 1 or pg == pagination.total_pages or (pg >= pagination.page-2 and pg <= pagination.page+2) %}
+        <a class="bp-btn" href="{{ url_for('admin_browse_profiles', page=pg, **filters) }}">{{ pg }}</a>
+      {% elif pg == pagination.page-3 or pg == pagination.page+3 %}
+        <span class="bp-btn ellipsis">…</span>
+      {% endif %}
+    {% endfor %}
+    {% if pagination.has_next %}
+      <a class="bp-btn" href="{{ url_for('admin_browse_profiles', page=pagination.next_num, **filters) }}"><i class="fas fa-chevron-right"></i></a>
+    {% endif %}
+  </div>
+  {% endif %}
+</main>
+
+<!-- ══════════════════════════════════════════════════════════
+     PROFILE DETAIL MODAL
+════════════════════════════════════════════════════════════ -->
+<div class="pm-overlay" id="profileModal" onclick="closeModal(event)">
+  <div class="pm-container">
+    <button class="pm-close" onclick="closeModal(null, true)"><i class="fas fa-times"></i></button>
+
+    <div class="pm-loader" id="pmLoader"><div class="pm-spinner"></div></div>
+    <div class="pm-content" id="pmContent" style="display:none"></div>
+  </div>
+</div>
+
+<!-- ── PHOTO LIGHTBOX ──────────────────────────────────────── -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <button class="lb-close" onclick="closeLightbox()"><i class="fas fa-times"></i></button>
+  <button class="lb-prev" onclick="event.stopPropagation();lbNav(-1)"><i class="fas fa-chevron-left"></i></button>
+  <img src="" id="lbImg" class="lb-img" onclick="event.stopPropagation()"/>
+  <button class="lb-next" onclick="event.stopPropagation();lbNav(1)"><i class="fas fa-chevron-right"></i></button>
+  <div class="lb-caption" id="lbCaption"></div>
+</div>
+
+<script src="/static/js/browse.js"></script>
+</body>
+</html>

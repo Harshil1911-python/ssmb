@@ -1,0 +1,18 @@
+# Marriage Bureau Management Software — Serenia Tech
+# Core framework
+Flask>=3.0.0
+Werkzeug>=3.0.0
+
+# PDF generation
+reportlab>=4.0.0
+
+# Image processing
+Pillow>=10.0.0
+
+# Data export
+pandas>=2.0.0
+openpyxl>=3.1.0
+
+# Utilities
+python-dotenv>=1.0.0
+gunicorn>=21.0.0

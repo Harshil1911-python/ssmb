@@ -1,0 +1,508 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ 'Edit' if edit else 'Add' }} Profile{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-title">{{ 'Edit Profile' if edit else 'Add New Profile' }}</div>
+    <div class="page-subtitle">{{ profile.profile_id if edit else 'Fill in details to create a new profile' }}</div>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('admin_profiles') }}" class="btn btn-outline"><i class="fas fa-arrow-left"></i> Cancel</a>
+  </div>
+</div>
+
+<form method="POST" enctype="multipart/form-data" id="profileForm">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+  <!-- ── Section 1: Basic Info ──────────────────────────── -->
+  <div class="form-section">
+    <div class="form-section-header"><i class="fas fa-user"></i> Basic Information</div>
+    <div class="form-section-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Gender <span class="req">*</span></label>
+          <select name="gender" required>
+            <option value="Male" {% if profile and profile.gender=='Male' %}selected{% endif %}>Groom (Male)</option>
+            <option value="Female" {% if profile and profile.gender=='Female' %}selected{% endif %}>Bride (Female)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>First Name <span class="req">*</span></label>
+          <input type="text" name="first_name" value="{{ profile.first_name if profile else '' }}" required placeholder="First name"/>
+        </div>
+        <div class="form-group">
+          <label>Last Name <span class="req">*</span></label>
+          <input type="text" name="last_name" value="{{ profile.last_name if profile else '' }}" required placeholder="Last name"/>
+        </div>
+        <div class="form-group">
+          <label>Date of Birth</label>
+          <input type="date" name="birth_date" value="{{ profile.birth_date if profile and profile.birth_date else '' }}"/>
+        </div>
+        <div class="form-group">
+          <label>Birth Year (if DOB unknown)</label>
+          <input type="number" name="birth_year" value="{{ profile.birth_year if profile else '' }}" min="1950" max="2010" placeholder="e.g. 1995"/>
+        </div>
+        <div class="form-group">
+          <label>Birth Time</label>
+          <input type="text" name="birth_time" value="{{ profile.birth_time if profile else '' }}" placeholder="e.g. 10:30 AM"/>
+        </div>
+        <div class="form-group">
+          <label>Birth Place</label>
+          <input type="text" name="birth_place" value="{{ profile.birth_place if profile else '' }}" placeholder="City of birth"/>
+        </div>
+        <div class="form-group">
+          <label>Marital Status</label>
+          <select name="marital_status">
+            {% for ms in ['Never Married','Divorced','Widowed','Separated','Awaiting Divorce'] %}
+            <option {% if profile and profile.marital_status==ms %}selected{% endif %}>{{ ms }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Blood Group</label>
+          <select name="blood_group">
+            <option value="">Select…</option>
+            {% for bg in ['A+','A-','B+','B-','AB+','AB-','O+','O-'] %}
+            <option {% if profile and profile.blood_group==bg %}selected{% endif %}>{{ bg }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Complexion</label>
+          <select name="complexion">
+            <option value="">Select…</option>
+            {% for c in ['Very Fair','Fair','Wheatish','Wheatish Brown','Dark'] %}
+            <option {% if profile and profile.complexion==c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Height (cm) <span class="form-hint" id="heightDisplay"></span></label>
+          <input type="number" name="height_cm" id="heightInput" value="{{ profile.height_cm if profile else '' }}" min="120" max="220" step="0.5" placeholder="e.g. 170" oninput="updateHeightDisplay(this.value,'heightDisplay')"/>
+        </div>
+        <div class="form-group">
+          <label>Weight (kg)</label>
+          <input type="number" name="weight_kg" value="{{ profile.weight_kg if profile else '' }}" min="30" max="200" step="0.5" placeholder="e.g. 65"/>
+        </div>
+        <div class="form-group">
+          <label>Diet</label>
+          <select name="diet">
+            <option value="">Select…</option>
+            {% for d in ['Vegetarian','Non-Vegetarian','Eggetarian','Jain','Vegan'] %}
+            <option {% if profile and profile.diet==d %}selected{% endif %}>{{ d }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Smoking</label>
+          <select name="smoking">
+            <option {% if not profile or profile.smoking=='No' %}selected{% endif %}>No</option>
+            <option {% if profile and profile.smoking=='Yes' %}selected{% endif %}>Yes</option>
+            <option {% if profile and profile.smoking=='Occasionally' %}selected{% endif %}>Occasionally</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Drinking</label>
+          <select name="drinking">
+            <option {% if not profile or profile.drinking=='No' %}selected{% endif %}>No</option>
+            <option {% if profile and profile.drinking=='Yes' %}selected{% endif %}>Yes</option>
+            <option {% if profile and profile.drinking=='Occasionally' %}selected{% endif %}>Occasionally</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Languages Known</label>
+          <input type="text" name="languages" value="{{ profile.languages if profile else '' }}" placeholder="e.g. Hindi, Sindhi, English"/>
+        </div>
+        <div class="form-group full-width">
+          <label>Disability (if any)</label>
+          <input type="text" name="disability" value="{{ profile.disability if profile else '' }}" placeholder="None / describe if any"/>
+        </div>
+        <div class="form-group full-width">
+          <label>Hobbies & Interests</label>
+          <textarea name="hobbies" placeholder="Reading, Travelling, Cooking…">{{ profile.hobbies if profile else '' }}</textarea>
+        </div>
+        <div class="form-group full-width">
+          <label>About Me</label>
+          <textarea name="about_me" placeholder="Brief self introduction…">{{ profile.about_me if profile else '' }}</textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Section 2: Religion & Astrology ───────────────── -->
+  <div class="form-section">
+    <div class="form-section-header"><i class="fas fa-om"></i> Religion & Astrology</div>
+    <div class="form-section-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Religion</label>
+          <select name="religion">
+            {% for r in ['Hindu','Sikh','Muslim','Christian','Jain','Buddhist','Other'] %}
+            <option {% if profile and profile.religion==r %}selected{% elif not profile and r=='Hindu' %}selected{% endif %}>{{ r }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Caste</label>
+          <input type="text" name="caste" value="{{ profile.caste if profile else 'Sindhi' }}" placeholder="e.g. Sindhi"/>
+        </div>
+        <div class="form-group">
+          <label>Sub-Caste</label>
+          <input type="text" name="sub_caste" value="{{ profile.sub_caste if profile else '' }}" placeholder="Sub-caste if any"/>
+        </div>
+        <div class="form-group">
+          <label>Gotra</label>
+          <input type="text" name="gotra" value="{{ profile.gotra if profile else '' }}"/>
+        </div>
+        <div class="form-group">
+          <label>Rashi (Moon Sign)</label>
+          <select name="rashi">
+            <option value="">Select…</option>
+            {% for r in ['Mesh (Aries)','Vrishabh (Taurus)','Mithun (Gemini)','Kark (Cancer)','Simha (Leo)','Kanya (Virgo)','Tula (Libra)','Vrischik (Scorpio)','Dhanu (Sagittarius)','Makar (Capricorn)','Kumbh (Aquarius)','Meen (Pisces)'] %}
+            <option {% if profile and profile.rashi==r %}selected{% endif %}>{{ r }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Nakshatra</label>
+          <select name="nakshatra">
+            <option value="">Select…</option>
+            {% for n in ['Ashwini','Bharani','Krittika','Rohini','Mrigashira','Ardra','Punarvasu','Pushya','Ashlesha','Magha','Purva Phalguni','Uttara Phalguni','Hasta','Chitra','Swati','Vishakha','Anuradha','Jyeshtha','Mula','Purva Ashadha','Uttara Ashadha','Shravana','Dhanishtha','Shatabhisha','Purva Bhadrapada','Uttara Bhadrapada','Revati'] %}
+            <option {% if profile and profile.nakshatra==n %}selected{% endif %}>{{ n }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Manglik</label>
+          <select name="manglik">
+            {% for m in ['No','Yes','Partial / Anshik'] %}
+            <option {% if profile and profile.manglik==m %}selected{% elif not profile and m=='No' %}selected{% endif %}>{{ m }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group" style="display:flex;align-items:center;gap:10px;padding-top:22px;">
+          <input type="checkbox" name="horoscope_match_required" id="hmr" {% if profile and profile.horoscope_match_required %}checked{% endif %}/>
+          <label for="hmr" style="font-weight:400;cursor:pointer;">Horoscope match required</label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Section 3: Education & Career ─────────────────── -->
+  <div class="form-section">
+    <div class="form-section-header"><i class="fas fa-graduation-cap"></i> Education & Career</div>
+    <div class="form-section-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Education Level</label>
+          <select name="education">
+            <option value="">Select…</option>
+            {% for e in ['Below 10th','10th Pass','12th Pass','Diploma','B.A.','B.Com','B.Sc','B.Tech / B.E.','BBA','BCA','MBA','MCA','M.Tech','M.A.','M.Com','M.Sc','Ph.D','CA / CS / ICWA','LLB / LLM','MBBS / MD','Other'] %}
+            <option {% if profile and profile.education==e %}selected{% endif %}>{{ e }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Specialization / Stream</label>
+          <input type="text" name="education_detail" value="{{ profile.education_detail if profile else '' }}" placeholder="e.g. Computer Science"/>
+        </div>
+        <div class="form-group">
+          <label>Institution / College</label>
+          <input type="text" name="institution" value="{{ profile.institution if profile else '' }}" placeholder="College / University name"/>
+        </div>
+        <div class="form-group">
+          <label>Occupation Type</label>
+          <select name="occupation">
+            <option value="">Select…</option>
+            {% for o in ['Government Job','Private Job','Business / Self-Employed','Professional (Doctor/Lawyer/CA…)','Not Working','Retired','Student','Other'] %}
+            <option {% if profile and profile.occupation==o %}selected{% endif %}>{{ o }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Occupation Details / Designation</label>
+          <input type="text" name="occupation_detail" value="{{ profile.occupation_detail if profile else '' }}" placeholder="e.g. Software Engineer"/>
+        </div>
+        <div class="form-group">
+          <label>Employer / Company</label>
+          <input type="text" name="employer" value="{{ profile.employer if profile else '' }}" placeholder="Company name"/>
+        </div>
+        <div class="form-group">
+          <label>Annual Income</label>
+          <select name="annual_income">
+            <option value="">Select…</option>
+            {% for i in ['Below 1 LPA','1-2 LPA','2-3 LPA','3-5 LPA','5-7 LPA','7-10 LPA','10-15 LPA','15-20 LPA','20-30 LPA','30-50 LPA','50 LPA+','1 Cr+'] %}
+            <option {% if profile and profile.annual_income==i %}selected{% endif %}>{{ i }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Business Type</label>
+          <input type="text" name="business_type" value="{{ profile.business_type if profile else '' }}" placeholder="e.g. Trading, Manufacturing…"/>
+        </div>
+        <div class="form-group">
+          <label>Business Location</label>
+          <input type="text" name="business_location" value="{{ profile.business_location if profile else '' }}" placeholder="City / Area"/>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Section 4: Family ──────────────────────────────── -->
+  <div class="form-section">
+    <div class="form-section-header"><i class="fas fa-home"></i> Family Details</div>
+    <div class="form-section-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Father's Full Name</label>
+          <input type="text" name="father_name" value="{{ profile.father_name if profile else '' }}"/>
+        </div>
+        <div class="form-group">
+          <label>Father's Occupation</label>
+          <input type="text" name="father_occupation" value="{{ profile.father_occupation if profile else '' }}"/>
+        </div>
+        <div class="form-group">
+          <label>Mother's Full Name</label>
+          <input type="text" name="mother_name" value="{{ profile.mother_name if profile else '' }}"/>
+        </div>
+        <div class="form-group">
+          <label>Mother's Occupation</label>
+          <input type="text" name="mother_occupation" value="{{ profile.mother_occupation if profile else '' }}"/>
+        </div>
+        <div class="form-group">
+          <label>No. of Brothers</label>
+          <input type="number" name="brothers" value="{{ profile.brothers if profile else 0 }}" min="0" max="15"/>
+        </div>
+        <div class="form-group">
+          <label>Brothers Married</label>
+          <input type="number" name="brothers_married" value="{{ profile.brothers_married if profile else 0 }}" min="0" max="15"/>
+        </div>
+        <div class="form-group">
+          <label>No. of Sisters</label>
+          <input type="number" name="sisters" value="{{ profile.sisters if profile else 0 }}" min="0" max="15"/>
+        </div>
+        <div class="form-group">
+          <label>Sisters Married</label>
+          <input type="number" name="sisters_married" value="{{ profile.sisters_married if profile else 0 }}" min="0" max="15"/>
+        </div>
+        <div class="form-group">
+          <label>Family Type</label>
+          <select name="family_type">
+            <option value="">Select…</option>
+            <option {% if profile and profile.family_type=='Joint' %}selected{% endif %}>Joint</option>
+            <option {% if profile and profile.family_type=='Nuclear' %}selected{% endif %}>Nuclear</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Family Status</label>
+          <select name="family_status">
+            <option value="">Select…</option>
+            {% for s in ['Middle Class','Upper Middle Class','Rich / Affluent','High Class'] %}
+            <option {% if profile and profile.family_status==s %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Family Values</label>
+          <select name="family_values">
+            <option value="">Select…</option>
+            {% for v in ['Orthodox','Traditional','Moderate','Liberal'] %}
+            <option {% if profile and profile.family_values==v %}selected{% endif %}>{{ v }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Native Place</label>
+          <input type="text" name="native_place" value="{{ profile.native_place if profile else '' }}" placeholder="Original hometown"/>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Section 5: Contact ─────────────────────────────── -->
+  <div class="form-section">
+    <div class="form-section-header"><i class="fas fa-address-card"></i> Contact & Address</div>
+    <div class="form-section-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Mobile <span class="req">*</span></label>
+          <input type="tel" name="mobile" value="{{ profile.mobile if profile else '' }}" required placeholder="10-digit mobile"/>
+        </div>
+        <div class="form-group">
+          <label>Mobile 2</label>
+          <input type="tel" name="mobile2" value="{{ profile.mobile2 if profile else '' }}" placeholder="Alternate number"/>
+        </div>
+        <div class="form-group">
+          <label>WhatsApp Number</label>
+          <input type="tel" name="whatsapp" value="{{ profile.whatsapp if profile else '' }}" placeholder="WhatsApp number"/>
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" name="email" value="{{ profile.email if profile else '' }}" placeholder="email@example.com"/>
+        </div>
+        <div class="form-group full-width">
+          <label>Full Address</label>
+          <textarea name="address" placeholder="House no., Street, Area…">{{ profile.address if profile else '' }}</textarea>
+        </div>
+        <div class="form-group">
+          <label>City</label>
+          <input type="text" name="city" value="{{ profile.city if profile else '' }}" placeholder="City"/>
+        </div>
+        <div class="form-group">
+          <label>State</label>
+          <input type="text" name="state" value="{{ profile.state if profile else '' }}" placeholder="State"/>
+        </div>
+        <div class="form-group">
+          <label>Pincode</label>
+          <input type="text" name="pincode" value="{{ profile.pincode if profile else '' }}" maxlength="10" placeholder="Pincode"/>
+        </div>
+        <div class="form-group">
+          <label>Country</label>
+          <input type="text" name="country" value="{{ profile.country if profile else 'India' }}"/>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Section 6: Expectations ───────────────────────── -->
+  <div class="form-section">
+    <div class="form-section-header"><i class="fas fa-heart"></i> Partner Expectations</div>
+    <div class="form-section-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Expected Age Min</label>
+          <input type="number" name="expected_age_min" value="{{ profile.expected_age_min if profile else '' }}" min="18" max="70" placeholder="e.g. 24"/>
+        </div>
+        <div class="form-group">
+          <label>Expected Age Max</label>
+          <input type="number" name="expected_age_max" value="{{ profile.expected_age_max if profile else '' }}" min="18" max="70" placeholder="e.g. 30"/>
+        </div>
+        <div class="form-group">
+          <label>Expected Height Min (cm)</label>
+          <input type="number" name="expected_height_min" value="{{ profile.expected_height_min if profile else '' }}" min="120" max="220" placeholder="e.g. 158"/>
+        </div>
+        <div class="form-group">
+          <label>Expected Height Max (cm)</label>
+          <input type="number" name="expected_height_max" value="{{ profile.expected_height_max if profile else '' }}" min="120" max="220" placeholder="e.g. 185"/>
+        </div>
+        <div class="form-group">
+          <label>Expected Education</label>
+          <input type="text" name="expected_education" value="{{ profile.expected_education if profile else '' }}" placeholder="e.g. Graduate and above"/>
+        </div>
+        <div class="form-group">
+          <label>Expected Occupation</label>
+          <input type="text" name="expected_occupation" value="{{ profile.expected_occupation if profile else '' }}" placeholder="e.g. Any"/>
+        </div>
+        <div class="form-group">
+          <label>Expected Income</label>
+          <input type="text" name="expected_income" value="{{ profile.expected_income if profile else '' }}" placeholder="e.g. 5 LPA+"/>
+        </div>
+        <div class="form-group">
+          <label>Preferred City / Location</label>
+          <input type="text" name="expected_city" value="{{ profile.expected_city if profile else '' }}" placeholder="Any / Surat / Mumbai…"/>
+        </div>
+        <div class="form-group">
+          <label>Caste Preference</label>
+          <input type="text" name="expected_caste" value="{{ profile.expected_caste if profile else '' }}" placeholder="Any / Sindhi…"/>
+        </div>
+        <div class="form-group full-width">
+          <label>Additional Expectations</label>
+          <textarea name="partner_expectations" placeholder="Any specific requirements or preferences…">{{ profile.partner_expectations if profile else '' }}</textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Section 7: Photos & Documents ─────────────────── -->
+  <div class="form-section">
+    <div class="form-section-header"><i class="fas fa-camera"></i> Photos & Documents</div>
+    <div class="form-section-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Profile Photo</label>
+          {% if profile and profile.profile_photo %}
+            <img src="/uploads/photos/{{ profile.profile_photo }}" style="width:90px;height:110px;object-fit:cover;border-radius:8px;border:2px solid var(--border);margin-bottom:8px;" id="photoPreview"/>
+          {% else %}
+            <img id="photoPreview" style="display:none;width:90px;height:110px;object-fit:cover;border-radius:8px;border:2px solid var(--border);margin-bottom:8px;"/>
+          {% endif %}
+          <input type="file" name="profile_photo" accept="image/*" onchange="previewImage(this,'photoPreview')"/>
+          <span class="form-hint">JPG, PNG, WEBP · Max 16MB</span>
+        </div>
+        <div class="form-group">
+          <label>Custom Biodata Image (PNG/JPG)</label>
+          <span class="form-hint" style="margin-bottom:6px;display:block;">Upload a professionally designed biodata image to show clients</span>
+          {% if profile and profile.biodata_image %}
+            <img src="{{ url_for('admin_biodata_image', pid=profile.id) }}" style="width:120px;border-radius:8px;border:2px solid var(--border);margin-bottom:8px;" id="bioimgPreview"/>
+          {% else %}
+            <img id="bioimgPreview" style="display:none;width:120px;border-radius:8px;border:2px solid var(--border);margin-bottom:8px;"/>
+          {% endif %}
+          <input type="file" name="biodata_image" accept="image/*" onchange="previewImage(this,'bioimgPreview')"/>
+        </div>
+        <div class="form-group full-width">
+          <label>Additional Photos</label>
+          <input type="file" name="extra_photos" accept="image/*" multiple/>
+          <span class="form-hint">Select multiple photos at once</span>
+        </div>
+        <div class="form-group full-width">
+          <label>Documents (ID Proof, Education, etc.)</label>
+          <input type="file" name="documents" accept=".pdf,.jpg,.jpeg,.png" multiple/>
+          <span class="form-hint">PDF or Image files</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Section 8: Admin Settings ─────────────────────── -->
+  <div class="form-section">
+    <div class="form-section-header"><i class="fas fa-cog"></i> Admin Settings</div>
+    <div class="form-section-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Profile Status</label>
+          <select name="status">
+            {% for s in ['active','inactive','matched','archived'] %}
+            <option {% if profile and profile.status==s %}selected{% elif not profile and s=='active' %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Approval Status</label>
+          <select name="approval_status">
+            <option value="approved" {% if profile and profile.approval_status=='approved' %}selected{% elif not profile %}selected{% endif %}>Approved</option>
+            <option value="pending" {% if profile and profile.approval_status=='pending' %}selected{% endif %}>Pending</option>
+            <option value="rejected" {% if profile and profile.approval_status=='rejected' %}selected{% endif %}>Rejected</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Expiry Date</label>
+          <input type="date" name="expiry_date" value="{{ profile.expiry_date if profile and profile.expiry_date else '' }}"/>
+        </div>
+        <div class="form-group" style="display:flex;align-items:center;gap:10px;padding-top:22px;">
+          <input type="checkbox" name="is_verified" id="isVerified" {% if profile and profile.is_verified %}checked{% endif %}/>
+          <label for="isVerified" style="font-weight:400;cursor:pointer;"><i class="fas fa-check-circle text-success"></i> Mark as Verified</label>
+        </div>
+        <div class="form-group full-width">
+          <label>Admin Notes (Private – not shown in biodata)</label>
+          <textarea name="notes" placeholder="Internal notes, follow-up info…">{{ profile.notes if profile else '' }}</textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:12px;margin-top:8px;padding-bottom:32px;">
+    <button type="submit" class="btn btn-primary btn-lg"><i class="fas fa-save"></i> {{ 'Update Profile' if edit else 'Create Profile' }}</button>
+    <a href="{{ url_for('admin_profiles') }}" class="btn btn-outline btn-lg">Cancel</a>
+    {% if edit %}
+    <a href="{{ url_for('admin_view_profile', pid=profile.id) }}" class="btn btn-outline btn-lg"><i class="fas fa-eye"></i> View Profile</a>
+    {% endif %}
+  </div>
+</form>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const h = document.getElementById('heightInput');
+  if (h && h.value) updateHeightDisplay(h.value, 'heightDisplay');
+});
+</script>
+{% endblock %}

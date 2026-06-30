@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: marriage-bureau
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --workers 2 --bind 0.0.0.0:$PORT --timeout 120
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_EMAIL
+        value: admin@citylightsindhisamaj.org
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: BUREAU_NAME
+        value: Citylight Sindhi Samaj
+      - key: BUREAU_CITY
+        value: Surat
+      - key: BUREAU_ADDRESS
+        value: Citylight Area, Surat, Gujarat
+    disk:
+      name: data
+      mountPath: /opt/render/project/src
+      sizeGB: 5

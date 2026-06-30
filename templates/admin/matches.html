@@ -1,0 +1,31 @@
+{% extends "admin/base.html" %}
+{% block title %}Match Suggestions{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-title">Match Suggestions for {{ profile.full_name }}</div>
+    <div class="page-subtitle">{{ profile.profile_id }} · {{ matches|length }} matches found</div>
+  </div>
+  <a href="{{ url_for('admin_view_profile', pid=profile.id) }}" class="btn btn-outline"><i class="fas fa-arrow-left"></i> Back</a>
+</div>
+<div class="match-grid">
+  {% for p in matches %}
+  <div class="match-card">
+    {% if p.profile_photo %}<img src="/uploads/photos/{{ p.profile_photo }}" class="mc-photo"/>{% else %}<div style="width:90px;height:110px;background:var(--primary-bg);border-radius:var(--radius);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:40px;color:var(--primary);">👤</div>{% endif %}
+    <div class="mc-pid">{{ p.profile_id }}</div>
+    <div class="mc-name">{{ p.full_name }}</div>
+    <div class="mc-detail">{{ p.age or '—' }} yrs · {{ p.height_ft or '—' }}</div>
+    <div class="mc-detail">{{ p.city or '—' }}</div>
+    <div class="mc-detail">{{ p.education or '—' }}</div>
+    <div class="mc-detail">{{ p.occupation or '—' }}</div>
+    <div style="margin-top:12px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;">
+      <a href="{{ url_for('admin_view_profile', pid=p.id) }}" class="btn btn-primary btn-sm"><i class="fas fa-eye"></i></a>
+      <a href="{{ url_for('admin_biodata_pdf', pid=p.id) }}" class="btn btn-outline btn-sm"><i class="fas fa-file-pdf"></i></a>
+      <button class="btn btn-outline btn-sm" onclick="toggleShortlist({{ p.id }}, this)"><i class="far fa-star"></i></button>
+    </div>
+  </div>
+  {% else %}
+  <div style="grid-column:1/-1;"><div class="empty-state card" style="padding:60px;"><i class="fas fa-heart-broken"></i><p>No matches found with current criteria. Try editing expectations.</p></div></div>
+  {% endfor %}
+</div>
+{% endblock %}

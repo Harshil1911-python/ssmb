@@ -1,0 +1,156 @@
+{% extends "admin/base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-title">Dashboard</div>
+    <div class="page-subtitle">Welcome back, {{ current_user.full_name or current_user.username }}!</div>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('admin_add_profile') }}" class="btn btn-primary"><i class="fas fa-user-plus"></i> Add Profile</a>
+    <a href="{{ url_for('public_register') }}" class="btn btn-outline" target="_blank"><i class="fas fa-globe"></i> Public Form</a>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon red"><i class="fas fa-users"></i></div>
+    <div class="stat-value">{{ total_profiles }}</div>
+    <div class="stat-label">Total Profiles</div>
+  </div>
+  <div class="stat-card male">
+    <div class="stat-icon blue"><i class="fas fa-male"></i></div>
+    <div class="stat-value">{{ grooms }}</div>
+    <div class="stat-label">Groom Profiles</div>
+  </div>
+  <div class="stat-card female">
+    <div class="stat-icon pink"><i class="fas fa-female"></i></div>
+    <div class="stat-value">{{ brides }}</div>
+    <div class="stat-label">Bride Profiles</div>
+  </div>
+  <div class="stat-card active">
+    <div class="stat-icon orange"><i class="fas fa-check-circle"></i></div>
+    <div class="stat-value">{{ active }}</div>
+    <div class="stat-label">Active Profiles</div>
+  </div>
+  <div class="stat-card pending">
+    <div class="stat-icon yellow"><i class="fas fa-clock"></i></div>
+    <div class="stat-value">{{ stats.pending }}</div>
+    <div class="stat-label">Pending Approval</div>
+  </div>
+  <div class="stat-card matched">
+    <div class="stat-icon green"><i class="fas fa-heart"></i></div>
+    <div class="stat-value">{{ matched }}</div>
+    <div class="stat-label">Matched</div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 380px;gap:20px;align-items:start;" class="dashboard-grid">
+
+  <!-- Chart -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="fas fa-chart-bar" style="color:var(--primary);"></i> Monthly Registrations</span>
+    </div>
+    <div class="card-body" style="padding-bottom:16px;">
+      <canvas id="dashChart" style="width:100%;"></canvas>
+    </div>
+  </div>
+
+  <!-- Recent Logs -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="fas fa-history" style="color:var(--primary);"></i> Recent Activity</span>
+      <a href="{{ url_for('admin_logs') }}" class="btn btn-ghost btn-sm">View All</a>
+    </div>
+    <div style="max-height:280px;overflow-y:auto;">
+      {% for log in recent_logs %}
+      <div style="padding:10px 18px;border-bottom:1px solid var(--border-light);font-size:12.5px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-weight:600;color:var(--text);">{{ log.action.replace('_',' ').title() }}</span>
+          <span style="color:var(--text-muted);font-size:11px;">{{ log.created_at|datefmt('%d %b, %H:%M') }}</span>
+        </div>
+        {% if log.description %}<div style="color:var(--text-muted);">{{ log.description }}</div>{% endif %}
+      </div>
+      {% else %}
+      <div class="empty-state" style="padding:30px;"><i class="fas fa-list"></i><p>No activity yet</p></div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Recent Profiles -->
+<div class="card mt-24">
+  <div class="card-header">
+    <span class="card-title"><i class="fas fa-user-clock" style="color:var(--primary);"></i> Recently Added Profiles</span>
+    <a href="{{ url_for('admin_profiles') }}" class="btn btn-ghost btn-sm">View All</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Profile</th>
+          <th>Gender</th>
+          <th>Age</th>
+          <th>City</th>
+          <th>Education</th>
+          <th>Status</th>
+          <th>Added</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in recent_profiles %}
+        <tr>
+          <td>
+            <div class="profile-card">
+              {% if p.profile_photo %}
+                <img src="/uploads/photos/{{ p.profile_photo }}" class="profile-avatar" loading="lazy"/>
+              {% else %}
+                <div class="profile-avatar-placeholder">{{ p.first_name[0] }}</div>
+              {% endif %}
+              <div class="profile-info">
+                <div class="pid">{{ p.profile_id }}</div>
+                <div class="pname">{{ p.full_name }}</div>
+              </div>
+            </div>
+          </td>
+          <td><span class="badge badge-{{ p.gender|lower }}">{{ p.gender }}</span></td>
+          <td>{{ p.age or '—' }}</td>
+          <td>{{ p.city or '—' }}</td>
+          <td>{{ p.education or '—' }}</td>
+          <td><span class="badge badge-{{ p.approval_status }}">{{ p.approval_status.title() }}</span></td>
+          <td style="color:var(--text-muted);font-size:12px;">{{ p.created_at|datefmt }}</td>
+          <td>
+            <a href="{{ url_for('admin_view_profile', pid=p.id) }}" class="btn btn-ghost btn-sm"><i class="fas fa-eye"></i></a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8"><div class="empty-state"><i class="fas fa-users"></i><p>No profiles yet</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if stats.pending > 0 %}
+<div class="card mt-24" style="border-color:var(--warning);">
+  <div class="card-header" style="background:var(--warning);color:#fff;">
+    <span class="card-title"><i class="fas fa-exclamation-triangle"></i> {{ stats.pending }} Profile(s) Awaiting Approval</span>
+    <a href="{{ url_for('admin_pending') }}" class="btn btn-sm" style="background:rgba(255,255,255,.2);color:#fff;border:none;">Review Now</a>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  drawDashboardChart('dashChart', '{{ monthly_data|safe }}');
+});
+</script>
+<style>
+@media(max-width:900px){ .dashboard-grid{ grid-template-columns:1fr !important; } }
+</style>
+{% endblock %}

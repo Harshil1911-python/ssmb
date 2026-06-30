@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Register – {{ bureau_name }}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link rel="stylesheet" href="/static/css/main.css"/>
+</head>
+<body style="background:linear-gradient(135deg,#fce8e8 0%,#fff5f0 100%);min-height:100vh;">
+
+<div class="public-wrap">
+  <div style="border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow-lg);">
+
+    <!-- Header -->
+    <div class="public-header">
+      {% if bureau_logo %}<img src="/uploads/logos/{{ bureau_logo }}" alt="Logo" style="width:72px;height:72px;border-radius:50%;border:3px solid rgba(255,255,255,.4);margin-bottom:14px;object-fit:cover;"/>{% else %}<div style="font-size:56px;margin-bottom:14px;">💍</div>{% endif %}
+      <h1>{{ bureau_name }}</h1>
+      <p>{{ bureau_tagline }}</p>
+      <p style="font-size:13px;margin-top:8px;opacity:.8;">Fill in the form below to register your matrimonial profile. Our team will review and contact you shortly.</p>
+    </div>
+
+    <div class="public-form">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}
+          <div class="flash flash-{{ cat }}" style="margin-bottom:16px;"><i class="fas fa-info-circle"></i> {{ msg }} <button onclick="this.parentElement.remove()" class="flash-close">&times;</button></div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+        <!-- Basic -->
+        <h3 style="font-family:var(--font-display);color:var(--primary);margin-bottom:16px;font-size:18px;border-bottom:2px solid var(--primary-bg);padding-bottom:8px;">👤 Basic Information</h3>
+        <div class="form-grid" style="margin-bottom:24px;">
+          <div class="form-group">
+            <label>I am registering as <span class="req">*</span></label>
+            <select name="gender" required>
+              <option value="Male">Groom (Male)</option>
+              <option value="Female">Bride (Female)</option>
+            </select>
+          </div>
+          <div class="form-group"><label>First Name <span class="req">*</span></label><input type="text" name="first_name" required placeholder="First name"/></div>
+          <div class="form-group"><label>Last Name <span class="req">*</span></label><input type="text" name="last_name" required placeholder="Last name"/></div>
+          <div class="form-group"><label>Date of Birth</label><input type="date" name="birth_date"/></div>
+          <div class="form-group"><label>Mobile <span class="req">*</span></label><input type="tel" name="mobile" required placeholder="10-digit mobile" maxlength="15"/></div>
+          <div class="form-group"><label>WhatsApp Number</label><input type="tel" name="whatsapp" placeholder="If different from mobile"/></div>
+          <div class="form-group"><label>Email</label><input type="email" name="email" placeholder="your@email.com"/></div>
+          <div class="form-group"><label>Marital Status</label>
+            <select name="marital_status">
+              <option>Never Married</option><option>Divorced</option><option>Widowed</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Height (cm)</label><input type="number" name="height_cm" min="120" max="220" placeholder="e.g. 165"/></div>
+          <div class="form-group"><label>Diet</label>
+            <select name="diet"><option value="">Select…</option><option>Vegetarian</option><option>Non-Vegetarian</option><option>Jain</option></select>
+          </div>
+          <div class="form-group"><label>Blood Group</label>
+            <select name="blood_group"><option value="">Select…</option>{% for bg in ['A+','A-','B+','B-','AB+','AB-','O+','O-'] %}<option>{{ bg }}</option>{% endfor %}</select>
+          </div>
+          <div class="form-group"><label>City <span class="req">*</span></label><input type="text" name="city" required placeholder="Your city"/></div>
+          <div class="form-group"><label>State</label><input type="text" name="state" placeholder="State"/></div>
+        </div>
+
+        <!-- Religion -->
+        <h3 style="font-family:var(--font-display);color:var(--primary);margin-bottom:16px;font-size:18px;border-bottom:2px solid var(--primary-bg);padding-bottom:8px;">🕉 Religion & Astrology</h3>
+        <div class="form-grid" style="margin-bottom:24px;">
+          <div class="form-group"><label>Religion</label><select name="religion"><option>Hindu</option><option>Sikh</option><option>Jain</option><option>Other</option></select></div>
+          <div class="form-group"><label>Caste</label><input type="text" name="caste" value="Sindhi" placeholder="Caste"/></div>
+          <div class="form-group"><label>Gotra</label><input type="text" name="gotra"/></div>
+          <div class="form-group"><label>Rashi</label><select name="rashi"><option value="">Select…</option>{% for r in ['Mesh','Vrishabh','Mithun','Kark','Simha','Kanya','Tula','Vrischik','Dhanu','Makar','Kumbh','Meen'] %}<option>{{ r }}</option>{% endfor %}</select></div>
+          <div class="form-group"><label>Manglik</label><select name="manglik"><option>No</option><option>Yes</option><option>Partial / Anshik</option></select></div>
+          <div class="form-group"><label>Birth Time</label><input type="text" name="birth_time" placeholder="e.g. 10:30 AM"/></div>
+          <div class="form-group"><label>Birth Place</label><input type="text" name="birth_place" placeholder="City of birth"/></div>
+        </div>
+
+        <!-- Education -->
+        <h3 style="font-family:var(--font-display);color:var(--primary);margin-bottom:16px;font-size:18px;border-bottom:2px solid var(--primary-bg);padding-bottom:8px;">🎓 Education & Career</h3>
+        <div class="form-grid" style="margin-bottom:24px;">
+          <div class="form-group"><label>Education</label><select name="education"><option value="">Select…</option>{% for e in ['Below 10th','12th Pass','Diploma','B.A.','B.Com','B.Sc','B.Tech / B.E.','MBA','MCA','M.Tech','Ph.D','CA','MBBS','LLB','Other'] %}<option>{{ e }}</option>{% endfor %}</select></div>
+          <div class="form-group"><label>Specialization</label><input type="text" name="education_detail" placeholder="e.g. Computer Science"/></div>
+          <div class="form-group"><label>Occupation</label><select name="occupation"><option value="">Select…</option><option>Government Job</option><option>Private Job</option><option>Business</option><option>Professional</option><option>Not Working</option></select></div>
+          <div class="form-group"><label>Designation / Role</label><input type="text" name="occupation_detail" placeholder="e.g. Engineer"/></div>
+          <div class="form-group"><label>Annual Income</label><select name="annual_income"><option value="">Select…</option>{% for i in ['Below 1 LPA','1-3 LPA','3-5 LPA','5-10 LPA','10-20 LPA','20 LPA+'] %}<option>{{ i }}</option>{% endfor %}</select></div>
+          <div class="form-group"><label>Employer</label><input type="text" name="employer" placeholder="Company / Business name"/></div>
+        </div>
+
+        <!-- Family -->
+        <h3 style="font-family:var(--font-display);color:var(--primary);margin-bottom:16px;font-size:18px;border-bottom:2px solid var(--primary-bg);padding-bottom:8px;">👨‍👩‍👧 Family Details</h3>
+        <div class="form-grid" style="margin-bottom:24px;">
+          <div class="form-group"><label>Father's Name</label><input type="text" name="father_name"/></div>
+          <div class="form-group"><label>Father's Occupation</label><input type="text" name="father_occupation"/></div>
+          <div class="form-group"><label>Mother's Name</label><input type="text" name="mother_name"/></div>
+          <div class="form-group"><label>Native Place</label><input type="text" name="native_place"/></div>
+          <div class="form-group"><label>No. of Brothers</label><input type="number" name="brothers" value="0" min="0" max="15"/></div>
+          <div class="form-group"><label>No. of Sisters</label><input type="number" name="sisters" value="0" min="0" max="15"/></div>
+          <div class="form-group"><label>Family Type</label><select name="family_type"><option value="">Select…</option><option>Joint</option><option>Nuclear</option></select></div>
+          <div class="form-group"><label>Full Address</label><input type="text" name="address" placeholder="Street, Area…"/></div>
+        </div>
+
+        <!-- Expectations -->
+        <h3 style="font-family:var(--font-display);color:var(--primary);margin-bottom:16px;font-size:18px;border-bottom:2px solid var(--primary-bg);padding-bottom:8px;">💝 Partner Expectations</h3>
+        <div class="form-grid" style="margin-bottom:24px;">
+          <div class="form-group"><label>Expected Age (Min)</label><input type="number" name="expected_age_min" min="18" max="70" placeholder="e.g. 24"/></div>
+          <div class="form-group"><label>Expected Age (Max)</label><input type="number" name="expected_age_max" min="18" max="70" placeholder="e.g. 30"/></div>
+          <div class="form-group"><label>Expected Education</label><input type="text" name="expected_education" placeholder="Graduate and above…"/></div>
+          <div class="form-group"><label>Preferred City</label><input type="text" name="expected_city" placeholder="Any / Surat…"/></div>
+          <div class="form-group full-width"><label>Additional Expectations</label><textarea name="partner_expectations" placeholder="Any specific requirements…"></textarea></div>
+        </div>
+
+        <!-- About & Photo -->
+        <h3 style="font-family:var(--font-display);color:var(--primary);margin-bottom:16px;font-size:18px;border-bottom:2px solid var(--primary-bg);padding-bottom:8px;">📷 Photo & About</h3>
+        <div class="form-grid" style="margin-bottom:24px;">
+          <div class="form-group">
+            <label>Profile Photo</label>
+            <input type="file" name="profile_photo" accept="image/*"/>
+            <span class="form-hint">JPG/PNG, clear face photo preferred</span>
+          </div>
+          <div class="form-group">
+            <label>Documents (Optional)</label>
+            <input type="file" name="documents" multiple accept=".pdf,.jpg,.jpeg,.png"/>
+            <span class="form-hint">ID proof, education certificates</span>
+          </div>
+          <div class="form-group full-width">
+            <label>About Yourself</label>
+            <textarea name="about_me" placeholder="Brief introduction about yourself…"></textarea>
+          </div>
+        </div>
+
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:24px;font-size:13px;color:var(--text-secondary);">
+          <i class="fas fa-shield-alt" style="color:var(--success);"></i> <strong>Privacy Notice:</strong> Your information is confidential and will only be shared with genuine matrimonial prospects after admin review. We do not sell or misuse your data.
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg" style="width:100%;justify-content:center;font-size:16px;">
+          <i class="fas fa-paper-plane"></i> Submit Registration
+        </button>
+      </form>
+
+      <div style="text-align:center;margin-top:24px;font-size:12px;color:var(--text-muted);">
+        <strong>{{ bureau_name }}</strong> · {{ bureau_address }}<br/>
+        {% if bureau_phone %}📞 {{ bureau_phone }} · {% endif %}✉ {{ bureau_email }}<br/>
+        <span style="margin-top:8px;display:block;">⚡ Powered by <strong style="color:var(--primary);">Serenia Tech</strong></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const saved = localStorage.getItem('theme');
+if (saved === 'dark') document.documentElement.dataset.theme = 'dark';
+</script>
+</body>
+</html>

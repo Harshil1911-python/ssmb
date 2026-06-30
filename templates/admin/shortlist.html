@@ -1,0 +1,25 @@
+{% extends "admin/base.html" %}
+{% block title %}Shortlist{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title"><i class="fas fa-star" style="color:var(--warning);"></i> My Shortlist</div>
+</div>
+<div class="match-grid">
+  {% for p in items %}
+  
+  <div class="match-card">
+    {% if p.profile_photo %}<img src="/uploads/photos/{{ p.profile_photo }}" class="mc-photo"/>{% else %}<div style="width:90px;height:110px;background:var(--primary-bg);border-radius:var(--radius);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:40px;color:var(--primary);">👤</div>{% endif %}
+    <div class="mc-pid">{{ p.profile_id }}</div>
+    <div class="mc-name">{{ p.full_name }}</div>
+    <div class="mc-detail">{{ p.age or '—' }} yrs · {{ p.city or '—' }}</div>
+    <div class="mc-detail">{{ p.education or '—' }}</div>
+    <div style="margin-top:12px;display:flex;gap:8px;justify-content:center;">
+      <a href="{{ url_for('admin_view_profile', pid=p.id) }}" class="btn btn-primary btn-sm"><i class="fas fa-eye"></i> View</a>
+      <button class="btn btn-outline btn-sm" onclick="toggleShortlist({{ p.id }}, this)"><i class="fas fa-star text-warning"></i></button>
+    </div>
+  </div>
+  {% else %}
+  <div style="grid-column:1/-1;"><div class="empty-state card" style="padding:60px;"><i class="far fa-star"></i><p>No profiles shortlisted yet</p></div></div>
+  {% endfor %}
+</div>
+{% endblock %}

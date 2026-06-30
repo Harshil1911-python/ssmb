@@ -1,0 +1,194 @@
+{% extends "admin/base.html" %}
+{% block title %}Profiles{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-title">All Profiles</div>
+    <div class="page-subtitle">{{ pagination.total }} profiles found</div>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('admin_add_profile') }}" class="btn btn-primary"><i class="fas fa-user-plus"></i> Add Profile</a>
+    <a href="{{ url_for('admin_export_csv') }}" class="btn btn-outline"><i class="fas fa-file-export"></i> Export CSV</a>
+  </div>
+</div>
+
+<!-- Filters -->
+<form method="GET" action="{{ url_for('admin_profiles') }}">
+  <div class="filter-bar">
+    <div class="filter-group">
+      <label>Search</label>
+      <input type="text" name="search" value="{{ filters.get('search','') }}" placeholder="Name, ID, Mobile…"/>
+    </div>
+    <div class="filter-group">
+      <label>Gender</label>
+      <select name="gender">
+        <option value="">All</option>
+        <option value="Male" {% if filters.get('gender')=='Male' %}selected{% endif %}>Groom (Male)</option>
+        <option value="Female" {% if filters.get('gender')=='Female' %}selected{% endif %}>Bride (Female)</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Approval</label>
+      <select name="approval">
+        <option value="">All</option>
+        <option value="approved" {% if filters.get('approval')=='approved' %}selected{% endif %}>Approved</option>
+        <option value="pending" {% if filters.get('approval')=='pending' %}selected{% endif %}>Pending</option>
+        <option value="rejected" {% if filters.get('approval')=='rejected' %}selected{% endif %}>Rejected</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Status</label>
+      <select name="status">
+        <option value="">All</option>
+        <option value="active" {% if filters.get('status')=='active' %}selected{% endif %}>Active</option>
+        <option value="inactive" {% if filters.get('status')=='inactive' %}selected{% endif %}>Inactive</option>
+        <option value="matched" {% if filters.get('status')=='matched' %}selected{% endif %}>Matched</option>
+        <option value="archived" {% if filters.get('status')=='archived' %}selected{% endif %}>Archived</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Marital Status</label>
+      <select name="marital_status">
+        <option value="">All</option>
+        <option {% if filters.get('marital_status')=='Never Married' %}selected{% endif %}>Never Married</option>
+        <option {% if filters.get('marital_status')=='Divorced' %}selected{% endif %}>Divorced</option>
+        <option {% if filters.get('marital_status')=='Widowed' %}selected{% endif %}>Widowed</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Age Min</label>
+      <input type="number" name="age_min" value="{{ filters.get('age_min','') }}" min="18" max="70" style="width:80px;"/>
+    </div>
+    <div class="filter-group">
+      <label>Age Max</label>
+      <input type="number" name="age_max" value="{{ filters.get('age_max','') }}" min="18" max="70" style="width:80px;"/>
+    </div>
+    <div class="filter-group">
+      <label>City</label>
+      <input type="text" name="city" value="{{ filters.get('city','') }}" placeholder="City…"/>
+    </div>
+    <div class="filter-group">
+      <label>Education</label>
+      <input type="text" name="education" value="{{ filters.get('education','') }}" placeholder="Education…"/>
+    </div>
+    <div class="filter-group">
+      <label>Occupation</label>
+      <input type="text" name="occupation" value="{{ filters.get('occupation','') }}" placeholder="Occupation…"/>
+    </div>
+    <div class="filter-actions">
+      <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i> Filter</button>
+      <a href="{{ url_for('admin_profiles') }}" class="btn btn-outline"><i class="fas fa-times"></i> Clear</a>
+    </div>
+  </div>
+</form>
+
+<!-- Table -->
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Profile</th>
+          <th>Gender</th>
+          <th>Age</th>
+          <th>Height</th>
+          <th>Education / Occupation</th>
+          <th>City</th>
+          <th>Marital</th>
+          <th>Status</th>
+          <th>Verified</th>
+          <th>Added</th>
+          <th style="text-align:center;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in profiles %}
+        <tr>
+          <td>
+            <div class="profile-card">
+              {% if p.profile_photo %}
+                <img src="/uploads/photos/{{ p.profile_photo }}" class="profile-avatar" loading="lazy"/>
+              {% else %}
+                <div class="profile-avatar-placeholder">{{ p.first_name[0] }}</div>
+              {% endif %}
+              <div class="profile-info">
+                <div class="pid">{{ p.profile_id }}</div>
+                <div class="pname">{{ p.full_name }}</div>
+                {% if p.mobile %}<div class="pmeta">{{ p.mobile }}</div>{% endif %}
+              </div>
+            </div>
+          </td>
+          <td><span class="badge badge-{{ p.gender|lower }}">{{ p.gender }}</span></td>
+          <td>{{ p.age or '—' }}</td>
+          <td style="white-space:nowrap;">{{ p.height_ft or '—' }}</td>
+          <td>
+            {% if p.education %}<div style="font-size:12.5px;font-weight:500;">{{ p.education }}</div>{% endif %}
+            {% if p.occupation %}<div style="font-size:11.5px;color:var(--text-muted);">{{ p.occupation }}</div>{% endif %}
+          </td>
+          <td>{{ p.city or '—' }}</td>
+          <td style="font-size:12px;">{{ p.marital_status or '—' }}</td>
+          <td>
+            <span class="badge badge-{{ p.approval_status }}">{{ p.approval_status.title() }}</span>
+          </td>
+          <td style="text-align:center;">
+            {% if p.is_verified %}<i class="fas fa-check-circle text-success"></i>{% else %}<i class="fas fa-times-circle text-muted"></i>{% endif %}
+          </td>
+          <td style="font-size:11.5px;color:var(--text-muted);white-space:nowrap;">{{ p.created_at|datefmt }}</td>
+          <td>
+            <div style="display:flex;gap:4px;justify-content:center;">
+              <a href="{{ url_for('admin_view_profile', pid=p.id) }}" class="btn btn-ghost btn-sm" title="View"><i class="fas fa-eye"></i></a>
+              <a href="{{ url_for('admin_edit_profile', pid=p.id) }}" class="btn btn-ghost btn-sm" title="Edit"><i class="fas fa-edit"></i></a>
+              <button class="btn btn-ghost btn-sm" onclick="toggleShortlist({{ p.id }}, this)" title="Shortlist">
+                <i class="{% if p.id in shortlisted_ids|default([]) %}fas text-warning{% else %}far{% endif %} fa-star"></i>
+              </button>
+              <a href="{{ url_for('admin_biodata_pdf', pid=p.id) }}" class="btn btn-ghost btn-sm" title="Download Biodata PDF"><i class="fas fa-file-pdf"></i></a>
+              <form method="POST" action="{{ url_for('admin_delete_profile', pid=p.id) }}" id="del-{{ p.id }}" style="display:inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <button type="button" class="btn btn-ghost btn-sm" style="color:var(--danger);" onclick="confirmDelete('del-{{ p.id }}','Delete profile {{ p.profile_id }}?')" title="Delete">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="11">
+            <div class="empty-state">
+              <i class="fas fa-users"></i>
+              <p>No profiles found. <a href="{{ url_for('admin_add_profile') }}">Add one?</a></p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if pagination.total_pages > 1 %}
+<div class="pagination-wrap">
+  {% if pagination.has_prev %}
+    <a class="page-link" href="{{ url_for('admin_profiles', page=pagination.prev_num, **filters) }}"><i class="fas fa-chevron-left"></i></a>
+  {% else %}
+    <span class="page-link disabled"><i class="fas fa-chevron-left"></i></span>
+  {% endif %}
+
+  {% for pg in range(1, pagination.total_pages + 1) %}
+    {% if pg == pagination.page %}
+      <span class="page-link active">{{ pg }}</span>
+    {% elif pg == 1 or pg == pagination.total_pages or (pg >= pagination.page - 2 and pg <= pagination.page + 2) %}
+      <a class="page-link" href="{{ url_for('admin_profiles', page=pg, **filters) }}">{{ pg }}</a>
+    {% elif pg == pagination.page - 3 or pg == pagination.page + 3 %}
+      <span class="page-link" style="pointer-events:none;">…</span>
+    {% endif %}
+  {% endfor %}
+
+  {% if pagination.has_next %}
+    <a class="page-link" href="{{ url_for('admin_profiles', page=pagination.next_num, **filters) }}"><i class="fas fa-chevron-right"></i></a>
+  {% else %}
+    <span class="page-link disabled"><i class="fas fa-chevron-right"></i></span>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "admin/base.html" %}
+{% block title %}Backups{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">Backup & Restore</div>
+  <div class="page-subtitle">System automatically backs up daily. Manual backup below.</div>
+</div>
+<div class="card mb-24">
+  <div class="card-header"><span class="card-title"><i class="fas fa-plus-circle" style="color:var(--primary);"></i> Create Manual Backup</span></div>
+  <div class="card-body">
+    <form method="POST" action="{{ url_for('admin_create_backup') }}" style="display:flex;gap:12px;align-items:flex-end;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      <div class="form-group" style="flex:1;"><label>Notes (optional)</label><input type="text" name="notes" placeholder="Reason for backup…"/></div>
+      <button type="submit" class="btn btn-primary"><i class="fas fa-database"></i> Create Backup</button>
+    </form>
+  </div>
+</div>
+<div class="card">
+  <div class="card-header"><span class="card-title">Backup History</span></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Filename</th><th>Type</th><th>Size</th><th>Notes</th><th>Created</th><th></th></tr></thead>
+      <tbody>
+        {% for r in records %}
+        <tr>
+          <td style="font-family:monospace;font-size:12px;">{{ r.filename }}</td>
+          <td><span class="badge badge-{{ 'approved' if r.backup_type=='manual' else 'pending' }}">{{ r.backup_type.title() }}</span></td>
+          <td>{{ ((r.size_bytes or 0) / 1024)|round(1) }} KB</td>
+          <td style="font-size:12px;color:var(--text-muted);">{{ r.notes or '—' }}</td>
+          <td style="font-size:12px;color:var(--text-muted);">{{ r.created_at|datefmt }}</td>
+          <td><a href="{{ url_for('admin_download_backup', filename=r.filename) }}" class="btn btn-outline btn-sm"><i class="fas fa-download"></i></a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6"><div class="empty-state"><i class="fas fa-database"></i><p>No backups yet</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

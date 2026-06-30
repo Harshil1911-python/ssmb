@@ -1,0 +1,39 @@
+{% extends "admin/base.html" %}
+{% block title %}Recycle Bin{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title"><i class="fas fa-trash-alt" style="color:var(--danger);"></i> Recycle Bin</div>
+  <div class="page-subtitle">Deleted profiles – restore or permanently remove</div>
+</div>
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Profile</th><th>Gender</th><th>Deleted At</th><th style="text-align:center;">Actions</th></tr></thead>
+      <tbody>
+        {% for p in profiles %}
+        <tr>
+          <td>
+            <div class="profile-card">
+              <div class="profile-avatar-placeholder" style="opacity:.5;">{{ p.first_name[0] }}</div>
+              <div class="profile-info"><div class="pid">{{ p.profile_id }}</div><div class="pname">{{ p.full_name }}</div></div>
+            </div>
+          </td>
+          <td><span class="badge badge-{{ p.gender|lower }}">{{ p.gender }}</span></td>
+          <td style="font-size:12px;color:var(--text-muted);">{{ p.deleted_at|datefmt if p.deleted_at else '—' }}</td>
+          <td>
+            <div style="display:flex;gap:6px;justify-content:center;">
+              <form method="POST" action="{{ url_for('admin_restore_profile', pid=p.id) }}" style="display:inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <button type="submit" class="btn btn-success btn-sm"><i class="fas fa-undo"></i> Restore</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4"><div class="empty-state"><i class="fas fa-trash-alt"></i><p>Recycle bin is empty</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

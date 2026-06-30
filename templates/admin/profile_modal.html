@@ -1,0 +1,287 @@
+<!-- Profile Modal Content - loaded via AJAX into #pmContent -->
+<!-- /admin/profiles/<pid>/modal -->
+
+<div class="pm-hero">
+  <!-- Photo column -->
+  <div class="pm-photos-col">
+    {% if profile.profile_photo %}
+      <img src="/uploads/photos/{{ profile.profile_photo }}"
+           class="pm-main-photo" alt="{{ profile.first_name }}" loading="lazy"/>
+    {% else %}
+      <div class="pm-no-photo">
+        <i class="fas fa-{{ 'male' if profile.gender=='Male' else 'female' }}"></i>
+      </div>
+    {% endif %}
+    {% if photos %}
+    <div class="pm-photo-count" onclick="void(0)">
+      <i class="fas fa-images"></i> {{ photos|length + (1 if profile.profile_photo else 0) }} photos
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Info column -->
+  <div class="pm-hero-info">
+    <div>
+      <div class="pm-profile-id"># {{ profile.profile_id }}</div>
+      <div class="pm-profile-name">{{ profile.first_name }} {{ profile.last_name }}</div>
+      <div class="pm-hero-badges">
+        <span class="pm-badge {{ 'male' if profile.gender=='Male' else 'female' }}">
+          {{ '🤵 Groom' if profile.gender=='Male' else '👰 Bride' }}
+        </span>
+        <span class="pm-badge approved">{{ profile.approval_status|title }}</span>
+        {% if profile.is_verified %}<span class="pm-badge verified"><i class="fas fa-check-circle"></i> Verified</span>{% endif %}
+        {% if profile.manglik == 'Yes' %}<span class="pm-badge" style="background:rgba(231,76,60,.25);color:#fca5a5;">Manglik</span>{% endif %}
+      </div>
+
+      <div class="pm-quick-facts">
+        {% if profile.age %}<div class="pm-fact"><i class="fas fa-birthday-cake"></i><span><strong>{{ profile.age }} yrs</strong></span></div>{% endif %}
+        {% if profile.height_ft %}<div class="pm-fact"><i class="fas fa-ruler-vertical"></i><span><strong>{{ profile.height_ft }}</strong></span></div>{% endif %}
+        {% if profile.city %}<div class="pm-fact"><i class="fas fa-map-marker-alt"></i><span><strong>{{ profile.city }}{% if profile.state %}, {{ profile.state }}{% endif %}</strong></span></div>{% endif %}
+        {% if profile.caste %}<div class="pm-fact"><i class="fas fa-om"></i><span><strong>{{ profile.religion }} / {{ profile.caste }}</strong></span></div>{% endif %}
+        {% if profile.education %}<div class="pm-fact"><i class="fas fa-graduation-cap"></i><span><strong>{{ profile.education }}</strong></span></div>{% endif %}
+        {% if profile.occupation %}<div class="pm-fact"><i class="fas fa-briefcase"></i><span><strong>{{ profile.occupation }}</strong></span></div>{% endif %}
+        {% if profile.annual_income %}<div class="pm-fact"><i class="fas fa-rupee-sign"></i><span><strong>{{ profile.annual_income }}</strong></span></div>{% endif %}
+        {% if profile.marital_status %}<div class="pm-fact"><i class="fas fa-ring"></i><span><strong>{{ profile.marital_status }}</strong></span></div>{% endif %}
+        {% if profile.rashi %}<div class="pm-fact"><i class="fas fa-moon"></i><span><strong>{{ profile.rashi }}</strong></span></div>{% endif %}
+        {% if profile.nakshatra %}<div class="pm-fact"><i class="fas fa-star"></i><span><strong>{{ profile.nakshatra }}</strong></span></div>{% endif %}
+        {% if profile.mulank %}<div class="pm-fact"><i class="fas fa-hashtag"></i><span>Mulank <strong>{{ profile.mulank }}</strong> • Bhagyank <strong>{{ profile.bhagyank or '—' }}</strong></span></div>{% endif %}
+        {% if profile.mobile %}<div class="pm-fact"><i class="fas fa-phone"></i><span><strong>{{ profile.mobile }}</strong></span></div>{% endif %}
+      </div>
+    </div>
+
+    <div class="pm-hero-actions">
+      <a href="{{ url_for('admin_view_profile', pid=profile.id) }}" class="pm-action-btn primary">
+        <i class="fas fa-expand-alt"></i> Full Profile
+      </a>
+      <a href="{{ url_for('admin_biodata_pdf', pid=profile.id) }}" class="pm-action-btn outline" target="_blank">
+        <i class="fas fa-file-pdf"></i> PDF
+      </a>
+      <a href="{{ url_for('admin_edit_profile', pid=profile.id) }}" class="pm-action-btn outline">
+        <i class="fas fa-edit"></i> Edit
+      </a>
+      <a href="{{ url_for('admin_profile_kundli', pid=profile.id) }}" class="pm-action-btn outline" style="background:rgba(124,58,237,.3);color:#c4b5fd;">
+        <i class="fas fa-star-and-crescent"></i> Kundli
+      </a>
+      <a href="{{ url_for('admin_matches', pid=profile.id) }}" class="pm-action-btn outline" style="background:rgba(39,174,96,.25);color:#86efac;">
+        <i class="fas fa-heart"></i> Matches
+      </a>
+      {% if profile.mobile or profile.whatsapp %}
+      <button class="pm-action-btn whatsapp" onclick="shareWhatsAppBrowse('{{ profile.profile_id }}','{{ profile.first_name }} {{ profile.last_name }}','{{ profile.whatsapp or profile.mobile }}','{{ bureau_name }}')">
+        <i class="fab fa-whatsapp"></i> Share
+      </button>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="pm-tabs">
+  <div class="pm-tab active" data-tab="personal">Personal</div>
+  <div class="pm-tab" data-tab="family">Family</div>
+  <div class="pm-tab" data-tab="career">Career</div>
+  <div class="pm-tab" data-tab="astro">Astrology</div>
+  <div class="pm-tab" data-tab="kundli">Kundli & Mulank</div>
+  <div class="pm-tab" data-tab="expectations">Expectations</div>
+  <div class="pm-tab" data-tab="photos">Photos</div>
+  {% if profile.biodata_image %}
+  <div class="pm-tab" data-tab="biodata">Biodata Image</div>
+  {% endif %}
+</div>
+
+<!-- Tab: Personal -->
+<div class="pm-tab-content active" id="tab-personal">
+  <div class="pm-info-grid">
+    <div class="pm-info-item"><div class="pm-info-label">Full Name</div><div class="pm-info-value">{{ profile.first_name }} {{ profile.last_name }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Profile ID</div><div class="pm-info-value" style="color:var(--gold);font-weight:700;">{{ profile.profile_id }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Date of Birth</div><div class="pm-info-value">{{ profile.birth_date|datefmt if profile.birth_date else '—' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Age</div><div class="pm-info-value">{{ profile.age or '—' }} Years</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Birth Time</div><div class="pm-info-value">{{ profile.birth_time or '—' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Birth Place</div><div class="pm-info-value">{{ profile.birth_place or '—' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Marital Status</div><div class="pm-info-value">{{ profile.marital_status or '—' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Blood Group</div><div class="pm-info-value">{{ profile.blood_group or '—' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Height</div><div class="pm-info-value">{{ profile.height_ft or '—' }} {% if profile.height_cm %}({{ profile.height_cm }} cm){% endif %}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Weight</div><div class="pm-info-value">{{ (profile.weight_kg|string + ' Kg') if profile.weight_kg else '—' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Complexion</div><div class="pm-info-value">{{ profile.complexion or '—' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Diet</div><div class="pm-info-value">{{ profile.diet or '—' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Languages</div><div class="pm-info-value">{{ profile.languages or '—' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Smoking / Drinking</div><div class="pm-info-value">{{ profile.smoking or 'No' }} / {{ profile.drinking or 'No' }}</div></div>
+  </div>
+  {% if profile.about_me %}
+  <div style="padding:16px 12px;border-top:1px solid #f1f5f9;">
+    <div class="pm-info-label" style="margin-bottom:8px;">ABOUT ME</div>
+    <div style="font-size:13.5px;color:#334155;line-height:1.7;">{{ profile.about_me }}</div>
+  </div>
+  {% endif %}
+  <div style="padding:12px;border-top:1px solid #f1f5f9;">
+    <div class="pm-info-label" style="margin-bottom:6px;">CONTACT</div>
+    <div class="pm-info-grid">
+      <div class="pm-info-item"><div class="pm-info-label">Mobile</div><div class="pm-info-value">{{ profile.mobile or '—' }}</div></div>
+      <div class="pm-info-item"><div class="pm-info-label">WhatsApp</div><div class="pm-info-value">{{ profile.whatsapp or profile.mobile or '—' }}</div></div>
+      <div class="pm-info-item"><div class="pm-info-label">Email</div><div class="pm-info-value">{{ profile.email or '—' }}</div></div>
+      <div class="pm-info-item"><div class="pm-info-label">City / State</div><div class="pm-info-value">{{ profile.city or '—' }}{% if profile.state %}, {{ profile.state }}{% endif %}</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Tab: Family -->
+<div class="pm-tab-content" id="tab-family">
+  <div class="pm-info-grid">
+    <div class="pm-info-item"><div class="pm-info-label">Father's Name</div><div class="pm-info-value">{{ profile.father_name or '—' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Father's Occupation</div><div class="pm-info-value">{{ profile.father_occupation or '—' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Mother's Name</div><div class="pm-info-value">{{ profile.mother_name or '—' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Mother's Occupation</div><div class="pm-info-value">{{ profile.mother_occupation or '—' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Brothers</div><div class="pm-info-value">{{ profile.brothers or 0 }} ({{ profile.brothers_married or 0 }} married)</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Sisters</div><div class="pm-info-value">{{ profile.sisters or 0 }} ({{ profile.sisters_married or 0 }} married)</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Family Type</div><div class="pm-info-value">{{ profile.family_type or '—' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Family Values</div><div class="pm-info-value">{{ profile.family_values or '—' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Family Status</div><div class="pm-info-value">{{ profile.family_status or '—' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Native Place</div><div class="pm-info-value">{{ profile.native_place or '—' }}</div></div>
+  </div>
+</div>
+
+<!-- Tab: Career -->
+<div class="pm-tab-content" id="tab-career">
+  <div class="pm-info-grid">
+    <div class="pm-info-item"><div class="pm-info-label">Education</div><div class="pm-info-value">{{ profile.education or '—' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Specialization</div><div class="pm-info-value">{{ profile.education_detail or '—' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Institution</div><div class="pm-info-value">{{ profile.institution or '—' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Occupation</div><div class="pm-info-value">{{ profile.occupation or '—' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Designation</div><div class="pm-info-value">{{ profile.occupation_detail or '—' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Employer / Company</div><div class="pm-info-value">{{ profile.employer or '—' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Annual Income</div><div class="pm-info-value" style="color:#27ae60;font-weight:700;">{{ profile.annual_income or '—' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Business Type</div><div class="pm-info-value">{{ profile.business_type or '—' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Business Location</div><div class="pm-info-value">{{ profile.business_location or '—' }}</div></div>
+  </div>
+</div>
+
+<!-- Tab: Astrology -->
+<div class="pm-tab-content" id="tab-astro">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+    <div>
+      <div class="pm-info-label" style="margin-bottom:10px;">BASIC DETAILS</div>
+      <div class="pm-info-grid" style="grid-template-columns:1fr;">
+        <div class="pm-info-item"><div class="pm-info-label">Religion</div><div class="pm-info-value">{{ profile.religion or '—' }}</div></div>
+        <div class="pm-info-item"><div class="pm-info-label">Caste</div><div class="pm-info-value">{{ profile.caste or '—' }}</div></div>
+        <div class="pm-info-item"><div class="pm-info-label">Sub-Caste</div><div class="pm-info-value">{{ profile.sub_caste or '—' }}</div></div>
+        <div class="pm-info-item"><div class="pm-info-label">Gotra</div><div class="pm-info-value">{{ profile.gotra or '—' }}</div></div>
+      </div>
+    </div>
+    <div>
+      <div class="pm-info-label" style="margin-bottom:10px;">KUNDLI DETAILS</div>
+      <div class="pm-info-grid" style="grid-template-columns:1fr;">
+        <div class="pm-info-item"><div class="pm-info-label">Rashi (Moon Sign)</div><div class="pm-info-value">{{ profile.rashi or '—' }}</div></div>
+        <div class="pm-info-item"><div class="pm-info-label">Nakshatra</div><div class="pm-info-value">{{ profile.nakshatra or '—' }}</div></div>
+        <div class="pm-info-item"><div class="pm-info-label">Manglik</div><div class="pm-info-value {% if profile.manglik=='Yes' %}text-danger{% endif %}">{{ profile.manglik or 'No' }}</div></div>
+        <div class="pm-info-item"><div class="pm-info-label">Horoscope Match Required</div><div class="pm-info-value">{{ 'Yes' if profile.horoscope_match_req else 'No' }}</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tab: Kundli & Mulank -->
+<div class="pm-tab-content" id="tab-kundli">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;">
+    <!-- Mulank -->
+    <div class="mulank-card">
+      <div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:rgba(255,255,255,.5);margin-bottom:6px;">MULANK (BIRTH NUMBER)</div>
+      <div class="mulank-num">{{ profile.mulank or '?' }}</div>
+      {% if profile.mulank_info %}
+      <div class="mulank-lord">{{ profile.mulank_info.name }}</div>
+      <div class="mulank-traits">{{ profile.mulank_info.traits }}</div>
+      {% endif %}
+    </div>
+    <!-- Bhagyank -->
+    <div class="mulank-card" style="background:linear-gradient(135deg,#2d1b69,#3b23a3);">
+      <div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:rgba(255,255,255,.5);margin-bottom:6px;">BHAGYANK (DESTINY NUMBER)</div>
+      <div class="mulank-num" style="color:#c4b5fd;">{{ profile.bhagyank or '?' }}</div>
+      {% if profile.bhagyank_info %}
+      <div class="mulank-lord">{{ profile.bhagyank_info.name }}</div>
+      <div class="mulank-traits">{{ profile.bhagyank_info.traits }}</div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if profile.nakshatra %}
+  <div style="background:#f8fafc;border-radius:12px;padding:18px;margin-bottom:16px;">
+    <div class="pm-info-label" style="margin-bottom:12px;">ASHTAKOOT MILAN — KUNDLI INFO</div>
+    <div class="pm-info-grid">
+      <div class="pm-info-item"><div class="pm-info-label">Nakshatra</div><div class="pm-info-value">{{ profile.nakshatra }}</div></div>
+      <div class="pm-info-item"><div class="pm-info-label">Rashi</div><div class="pm-info-value">{{ profile.rashi or '—' }}</div></div>
+      <div class="pm-info-item"><div class="pm-info-label">Gana</div><div class="pm-info-value">{{ nak_data.gana if nak_data else '—' }}</div></div>
+      <div class="pm-info-item"><div class="pm-info-label">Nadi</div><div class="pm-info-value">{{ nak_data.nadi if nak_data else '—' }}</div></div>
+      <div class="pm-info-item"><div class="pm-info-label">Varna</div><div class="pm-info-value">{{ nak_data.varna if nak_data else '—' }}</div></div>
+      <div class="pm-info-item"><div class="pm-info-label">Yoni</div><div class="pm-info-value">{{ nak_data.yoni if nak_data else '—' }}</div></div>
+    </div>
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:30px;color:#94a3b8;">
+    <i class="fas fa-star-and-crescent" style="font-size:32px;margin-bottom:10px;display:block;opacity:.4;"></i>
+    <p>Nakshatra not set. <a href="{{ url_for('admin_edit_profile', pid=profile.id) }}" style="color:var(--gold);">Edit profile</a> to add kundli details.</p>
+  </div>
+  {% endif %}
+
+  <div style="text-align:center;margin-top:12px;">
+    <a href="{{ url_for('admin_profile_kundli', pid=profile.id) }}" class="pm-action-btn primary" style="display:inline-flex;margin:0 auto;">
+      <i class="fas fa-chart-pie"></i> Full Kundli Analysis & Matches
+    </a>
+  </div>
+</div>
+
+<!-- Tab: Expectations -->
+<div class="pm-tab-content" id="tab-expectations">
+  <div class="pm-info-grid">
+    <div class="pm-info-item"><div class="pm-info-label">Expected Age Range</div><div class="pm-info-value">{{ profile.expected_age_min or '—' }} – {{ profile.expected_age_max or '—' }} Years</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Expected Height</div><div class="pm-info-value">{{ profile.expected_height_min or '—' }} – {{ profile.expected_height_max or '—' }} cm</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Education</div><div class="pm-info-value">{{ profile.expected_education or 'Any' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Occupation</div><div class="pm-info-value">{{ profile.expected_occupation or 'Any' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Income</div><div class="pm-info-value">{{ profile.expected_income or 'Any' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">City / Location</div><div class="pm-info-value">{{ profile.expected_city or 'Any' }}</div></div>
+    <div class="pm-info-item"><div class="pm-info-label">Caste Preference</div><div class="pm-info-value">{{ profile.expected_caste or 'No preference' }}</div></div>
+  </div>
+  {% if profile.partner_expectations %}
+  <div style="padding:16px 12px;border-top:1px solid #f1f5f9;">
+    <div class="pm-info-label" style="margin-bottom:8px;">ADDITIONAL EXPECTATIONS</div>
+    <div style="font-size:13.5px;color:#334155;line-height:1.7;">{{ profile.partner_expectations }}</div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Tab: Photos -->
+<div class="pm-tab-content" id="tab-photos">
+  <div class="pm-gallery">
+    {% if profile.profile_photo %}
+    <div class="pm-gallery-thumb">
+      <img src="/uploads/photos/{{ profile.profile_photo }}" alt="Primary Photo" loading="lazy"/>
+    </div>
+    {% endif %}
+    {% for photo in photos %}
+    <div class="pm-gallery-thumb">
+      <img src="/uploads/photos/{{ photo.filename }}" alt="Photo {{ loop.index }}" loading="lazy"/>
+    </div>
+    {% endfor %}
+    {% if not profile.profile_photo and not photos %}
+    <div style="text-align:center;padding:40px;color:#94a3b8;width:100%;">
+      <i class="fas fa-camera" style="font-size:40px;margin-bottom:12px;display:block;opacity:.3;"></i>
+      <p>No photos uploaded yet.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if profile.biodata_image %}
+<!-- Tab: Biodata Image -->
+<div class="pm-tab-content" id="tab-biodata">
+  <div style="text-align:center;padding:12px;">
+    <img src="{{ url_for('admin_biodata_image', pid=profile.id) }}"
+         class="pm-biodata-img" alt="Biodata Image" loading="lazy"/>
+    <div style="margin-top:16px;display:flex;gap:10px;justify-content:center;">
+      <a href="{{ url_for('admin_biodata_image', pid=profile.id) }}" download class="pm-action-btn primary">
+        <i class="fas fa-download"></i> Download
+      </a>
+      <button class="pm-action-btn outline" onclick="openLightbox([{src:'{{ url_for('admin_biodata_image', pid=profile.id) }}',caption:'Biodata – {{ profile.first_name }} {{ profile.last_name }}'}],0)" style="color:#0a1628;">
+        <i class="fas fa-expand"></i> Fullscreen
+      </button>
+    </div>
+  </div>
+</div>
+{% endif %}

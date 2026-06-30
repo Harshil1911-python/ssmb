@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login | {{ bureau_name }}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link rel="stylesheet" href="/static/css/main.css"/>
+</head>
+<body>
+<div class="login-page">
+  <div class="login-card">
+    <div class="login-header">
+      {% if bureau_logo %}
+        <img src="/uploads/logos/{{ bureau_logo }}" alt="Logo" style="width:64px;height:64px;border-radius:50%;object-fit:cover;margin-bottom:12px;border:3px solid rgba(255,255,255,.4)"/>
+      {% else %}
+        <div style="font-size:48px;margin-bottom:12px;">❤️</div>
+      {% endif %}
+      <h1>{{ bureau_name }}</h1>
+      <p style="opacity:.85;font-size:13px;">{{ bureau_tagline }}</p>
+    </div>
+    <div class="login-body">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}" style="margin-bottom:16px;">
+            <i class="fas fa-exclamation-circle"></i> {{ message }}
+          </div>
+        {% endfor %}
+      {% endwith %}
+      <form method="POST" action="{{ url_for('auth_login') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <div class="form-group" style="margin-bottom:16px;">
+          <label>Username or Email</label>
+          <input type="text" name="username" placeholder="Enter username or email" required autofocus/>
+        </div>
+        <div class="form-group" style="margin-bottom:20px;">
+          <label>Password</label>
+          <div style="position:relative;">
+            <input type="password" name="password" id="pwdInput" placeholder="Enter password" required style="width:100%;padding-right:44px;"/>
+            <button type="button" onclick="togglePwd()" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:15px;">
+              <i class="fas fa-eye" id="eyeIcon"></i>
+            </button>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:400;color:var(--text-secondary);">
+            <input type="checkbox" name="remember"/> Remember me
+          </label>
+        </div>
+        <button type="submit" class="btn btn-primary w-full btn-lg" style="width:100%;justify-content:center;">
+          <i class="fas fa-sign-in-alt"></i> Sign In
+        </button>
+      </form>
+    </div>
+    <div class="login-footer">
+      <a href="{{ url_for('public_register') }}" style="color:var(--primary);font-size:12px;">
+        <i class="fas fa-user-plus"></i> New Registration (Public)
+      </a>
+      <div style="margin-top:10px;">⚡ Powered by <strong style="color:var(--primary);">Serenia Tech</strong></div>
+    </div>
+  </div>
+</div>
+<script>
+function togglePwd() {
+  const i = document.getElementById('pwdInput');
+  const icon = document.getElementById('eyeIcon');
+  if (i.type === 'password') { i.type = 'text'; icon.classList.replace('fa-eye','fa-eye-slash'); }
+  else { i.type = 'password'; icon.classList.replace('fa-eye-slash','fa-eye'); }
+}
+const saved = localStorage.getItem('theme');
+if (saved === 'dark') document.documentElement.dataset.theme = 'dark';
+</script>
+</body>
+</html>

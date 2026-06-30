@@ -1,0 +1,300 @@
+{% extends "admin/base.html" %}
+{% block title %}Biodata Editor – {{ profile.first_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-title">🎨 Biodata Layout Editor</div>
+    <div class="page-subtitle">{{ profile.profile_id }} — Drag & drop sections to reorder · Toggle visibility</div>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('admin_view_profile', pid=profile.id) }}" class="btn btn-outline"><i class="fas fa-arrow-left"></i> Back</a>
+    <a href="{{ url_for('admin_biodata_pdf', pid=profile.id) }}" class="btn btn-primary" target="_blank"><i class="fas fa-file-pdf"></i> Generate PDF</a>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 380px;gap:24px;align-items:start;">
+
+  <!-- ── DRAG-DROP EDITOR ───────────────────────────────── -->
+  <div>
+    <div class="card mb-16">
+      <div class="card-header">
+        <span class="card-title"><i class="fas fa-grip-vertical" style="color:var(--primary);"></i> Biodata Sections — Drag to Reorder</span>
+        <div style="display:flex;gap:8px;">
+          <button onclick="resetLayout()" class="btn btn-ghost btn-sm"><i class="fas fa-undo"></i> Reset</button>
+          <button onclick="saveLayout()" class="btn btn-primary btn-sm"><i class="fas fa-save"></i> Save Layout</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:16px;background:var(--surface2);padding:10px 14px;border-radius:8px;">
+          <i class="fas fa-info-circle" style="color:var(--primary);"></i>
+          Drag sections up/down to reorder. Click <i class="fas fa-eye"></i> to hide/show in PDF. Changes auto-save.
+        </div>
+
+        <div class="bde-wrapper" data-pid="{{ profile.id }}" id="bdeSections">
+          {% set section_labels = {
+            'personal':     ('fas fa-user',            'Personal Details',     'Name, DOB, Age, Height, Blood Group…'),
+            'religion':     ('fas fa-om',              'Religion & Astrology', 'Caste, Gotra, Rashi, Nakshatra, Manglik…'),
+            'education':    ('fas fa-graduation-cap',  'Education',            'Degree, Specialization, Institution…'),
+            'career':       ('fas fa-briefcase',       'Career & Income',      'Occupation, Employer, Annual Income…'),
+            'family':       ('fas fa-home',            'Family Details',       'Parents, Siblings, Family Type…'),
+            'contact':      ('fas fa-address-card',    'Contact & Address',    'Mobile, Email, City, Address…'),
+            'expectations': ('fas fa-heart',           'Partner Expectations', 'Age range, Education, City preference…'),
+            'about':        ('fas fa-comment',         'About Me',             'Personal description, Hobbies…'),
+          } %}
+
+          {% for sec in sections %}
+          {% set icon, label, desc = section_labels.get(sec, ('fas fa-circle', sec|title, '')) %}
+          <div class="bde-section" data-section="{{ sec }}" draggable="true">
+            <div class="bde-drag-handle"><i class="fas fa-grip-vertical"></i></div>
+            <div class="bde-section-icon"><i class="{{ icon }}"></i></div>
+            <div class="bde-section-info">
+              <div class="bde-section-name">{{ label }}</div>
+              <div class="bde-section-desc">{{ desc }}</div>
+            </div>
+            <div class="bde-section-actions">
+              <button class="bde-toggle-btn" onclick="toggleBdeSection(this)" title="Toggle visibility">
+                <i class="fas fa-eye"></i>
+              </button>
+              <div class="bde-order-badge">{{ loop.index }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div style="margin-top:16px;display:flex;gap:10px;">
+          <button onclick="saveLayout()" class="btn btn-primary"><i class="fas fa-save"></i> Save Layout</button>
+          <button onclick="resetLayout()" class="btn btn-outline"><i class="fas fa-undo"></i> Reset to Default</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Upload custom biodata PNG -->
+    <div class="card">
+      <div class="card-header"><span class="card-title"><i class="fas fa-image" style="color:var(--primary);"></i> Upload Custom Biodata Image</span></div>
+      <div class="card-body">
+        <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:14px;">
+          Upload a professionally designed biodata as a PNG/JPG image. It can be viewed on-screen to show clients.
+        </div>
+        <form method="POST" action="{{ url_for('admin_edit_profile', pid=profile.id) }}" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <!-- Hidden fields to preserve all existing data -->
+          <input type="hidden" name="gender"         value="{{ profile.gender }}"/>
+          <input type="hidden" name="first_name"     value="{{ profile.first_name }}"/>
+          <input type="hidden" name="last_name"      value="{{ profile.last_name }}"/>
+          <input type="hidden" name="mobile"         value="{{ profile.mobile or '' }}"/>
+          <input type="hidden" name="status"         value="{{ profile.status }}"/>
+          <input type="hidden" name="approval_status" value="{{ profile.approval_status }}"/>
+          <div class="form-group" style="margin-bottom:14px;">
+            {% if profile.biodata_image %}
+            <div style="margin-bottom:10px;">
+              <img src="{{ url_for('admin_biodata_image', pid=profile.id) }}"
+                   style="max-width:200px;border-radius:8px;border:2px solid var(--border);"/>
+              <div style="font-size:11px;color:var(--text-muted);margin-top:4px;"><i class="fas fa-check-circle text-success"></i> Current biodata image uploaded</div>
+            </div>
+            {% endif %}
+            <input type="file" name="biodata_image" accept="image/*" onchange="previewBiodataUpload(this)"/>
+            <span class="form-hint">PNG, JPG · Max 16MB · Will appear in "Biodata Image" tab</span>
+            <img id="bioPrev" style="display:none;max-width:200px;margin-top:10px;border-radius:8px;border:2px solid var(--border);"/>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-upload"></i> Upload Biodata Image</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── LIVE PREVIEW ───────────────────────────────────── -->
+  <div>
+    <div class="card" style="position:sticky;top:80px;">
+      <div class="card-header"><span class="card-title"><i class="fas fa-eye" style="color:var(--primary);"></i> Live Preview</span></div>
+      <div class="card-body" style="padding:0;font-size:12px;overflow:hidden;">
+        <!-- Mini biodata preview -->
+        <div style="background:linear-gradient(135deg,#c0392b,#e67e22);padding:16px;text-align:center;color:#fff;">
+          {% if profile.profile_photo %}
+          <img src="/uploads/photos/{{ profile.profile_photo }}"
+               style="width:60px;height:72px;object-fit:cover;border-radius:8px;border:2px solid rgba(255,255,255,.4);margin-bottom:8px;"/>
+          {% else %}
+          <div style="font-size:36px;margin-bottom:8px;">{{ '🤵' if profile.gender=='Male' else '👰' }}</div>
+          {% endif %}
+          <div style="font-weight:700;font-size:14px;">{{ profile.first_name }} {{ profile.last_name }}</div>
+          <div style="font-size:10px;opacity:.8;">{{ profile.profile_id }}</div>
+        </div>
+
+        <div id="previewSections" style="padding:12px;">
+          {% set preview_data = {
+            'personal':     [('Age', profile.age|string + ' yrs' if profile.age else '—'),('Height',profile.height_ft or '—'),('Marital',profile.marital_status or '—'),('Blood Grp',profile.blood_group or '—')],
+            'religion':     [('Religion',profile.religion or '—'),('Caste',profile.caste or '—'),('Rashi',profile.rashi or '—'),('Manglik',profile.manglik or 'No')],
+            'education':    [('Education',profile.education or '—'),('Specialization',profile.education_detail or '—')],
+            'career':       [('Occupation',profile.occupation or '—'),('Income',profile.annual_income or '—'),('Employer',profile.employer or '—')],
+            'family':       [('Father',profile.father_name or '—'),('Mother',profile.mother_name or '—'),('Siblings',((profile.brothers or 0)|string + 'B ' + (profile.sisters or 0)|string + 'S'))],
+            'contact':      [('City',profile.city or '—'),('Mobile',profile.mobile or '—')],
+            'expectations': [('Age Range',(profile.expected_age_min|string + '—' + profile.expected_age_max|string) if profile.expected_age_min else '—'),('Edu',profile.expected_education or 'Any')],
+            'about':        [('About','...' if profile.about_me else '—')],
+          } %}
+          {% for sec in sections %}
+          {% set data = preview_data.get(sec, []) %}
+          <div class="preview-sec" data-section="{{ sec }}">
+            <div style="font-size:9px;font-weight:700;letter-spacing:.06em;color:var(--primary);text-transform:uppercase;border-bottom:1px solid var(--border-light);padding-bottom:3px;margin-bottom:6px;margin-top:10px;">
+              {{ {'personal':'Personal','religion':'Astrology','education':'Education','career':'Career','family':'Family','contact':'Contact','expectations':'Expectations','about':'About'}.get(sec, sec) }}
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">
+              {% for label, val in data %}
+              <div style="font-size:10px;"><span style="color:var(--text-muted);">{{ label }}:</span> <strong style="color:var(--text);">{{ val }}</strong></div>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div style="padding:10px 12px;border-top:1px solid var(--border);text-align:center;font-size:9px;color:var(--text-muted);">
+          Powered by Serenia Tech
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+{% block extra_css %}
+<style>
+.bde-section {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 8px;
+  cursor: grab; user-select: none;
+  transition: box-shadow .18s, border-color .18s, opacity .18s;
+}
+.bde-section:active  { cursor: grabbing; }
+.bde-section.dragging { opacity: .4; box-shadow: 0 8px 24px rgba(0,0,0,.15); }
+.bde-section.drag-over { border-color: var(--primary); background: var(--primary-bg); }
+.bde-section.hidden-section { opacity: .45; }
+
+.bde-drag-handle { color: var(--text-muted); font-size: 14px; cursor: grab; flex-shrink: 0; }
+.bde-section-icon {
+  width: 38px; height: 38px; border-radius: 9px;
+  background: var(--primary-bg); color: var(--primary);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; flex-shrink: 0;
+}
+.bde-section.hidden-section .bde-section-icon { background: #f1f5f9; color: #94a3b8; }
+.bde-section-info { flex: 1; }
+.bde-section-name { font-size: 13.5px; font-weight: 600; color: var(--text); }
+.bde-section-desc { font-size: 11.5px; color: var(--text-muted); }
+.bde-section-actions { display: flex; align-items: center; gap: 8px; }
+.bde-toggle-btn {
+  background: none; border: 1px solid var(--border); border-radius: 7px;
+  width: 32px; height: 32px; cursor: pointer; color: var(--text-secondary);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; transition: all .15s;
+}
+.bde-toggle-btn:hover { border-color: var(--primary); color: var(--primary); }
+.bde-order-badge {
+  width: 24px; height: 24px; background: var(--primary);
+  color: #fff; border-radius: 50%; display: flex; align-items: center;
+  justify-content: center; font-size: 11px; font-weight: 700;
+}
+.preview-sec.hidden-section { display: none; }
+</style>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  initBiodataEditor();
+  syncPreview();
+});
+
+function syncPreview() {
+  const container = document.getElementById('bdeSections');
+  const preview   = document.getElementById('previewSections');
+  if (!container || !preview) return;
+
+  const sections = Array.from(container.querySelectorAll('.bde-section'));
+  sections.forEach((sec, i) => {
+    // Update order badge
+    const badge = sec.querySelector('.bde-order-badge');
+    if (badge) badge.textContent = i + 1;
+
+    // Sync hidden state to preview
+    const secId  = sec.dataset.section;
+    const prevEl = preview.querySelector(`.preview-sec[data-section="${secId}"]`);
+    if (prevEl) {
+      if (sec.classList.contains('hidden-section')) {
+        prevEl.classList.add('hidden-section');
+      } else {
+        prevEl.classList.remove('hidden-section');
+      }
+      // Reorder in preview
+      preview.appendChild(prevEl);
+    }
+  });
+}
+
+// Override toggleBdeSection to also sync preview
+const _origToggle = toggleBdeSection;
+function toggleBdeSection(btn) {
+  const section = btn.closest('.bde-section');
+  section.classList.toggle('hidden-section');
+  btn.innerHTML = section.classList.contains('hidden-section')
+    ? '<i class="fas fa-eye-slash"></i>'
+    : '<i class="fas fa-eye"></i>';
+  syncPreview();
+  autoSaveLayout();
+}
+
+function saveLayout() {
+  const sections = Array.from(document.querySelectorAll('.bde-section'));
+  const layout   = sections.map(s => ({
+    section: s.dataset.section,
+    visible: !s.classList.contains('hidden-section')
+  }));
+  const pid  = document.querySelector('.bde-wrapper').dataset.pid;
+  const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+  fetch(`/admin/profiles/${pid}/save-layout`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+    body: JSON.stringify({ layout: layout.map(l => l.section) })
+  }).then(r => r.json()).then(() => {
+    const btn = document.querySelector('[onclick="saveLayout()"]');
+    if (btn) {
+      const orig = btn.innerHTML;
+      btn.innerHTML = '<i class="fas fa-check"></i> Saved!';
+      btn.style.background = '#27ae60';
+      setTimeout(() => { btn.innerHTML = orig; btn.style.background = ''; }, 2000);
+    }
+  });
+}
+
+function autoSaveLayout() {
+  clearTimeout(window._layoutTimer);
+  window._layoutTimer = setTimeout(saveLayout, 1200);
+}
+
+function resetLayout() {
+  const defaults = ['personal','religion','education','career','family','contact','expectations','about'];
+  const container = document.getElementById('bdeSections');
+  defaults.forEach(sec => {
+    const el = container.querySelector(`[data-section="${sec}"]`);
+    if (el) { container.appendChild(el); el.classList.remove('hidden-section'); }
+  });
+  container.querySelectorAll('.bde-toggle-btn').forEach(btn => {
+    btn.innerHTML = '<i class="fas fa-eye"></i>';
+  });
+  syncPreview();
+  saveLayout();
+}
+
+// Override drag end to also sync preview
+document.addEventListener('dragend', () => setTimeout(syncPreview, 100));
+
+function previewBiodataUpload(input) {
+  const img = document.getElementById('bioPrev');
+  if (!input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = e => { img.src = e.target.result; img.style.display = 'block'; };
+  reader.readAsDataURL(input.files[0]);
+}
+</script>
+{% endblock %}

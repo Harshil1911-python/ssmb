@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>{{ bureau_name }} – Matrimonial Services</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link rel="stylesheet" href="/static/css/main.css"/>
+</head>
+<body style="margin:0;background:#fff;">
+<div style="background:linear-gradient(135deg,#c0392b 0%,#e67e22 100%);min-height:60vh;display:flex;align-items:center;justify-content:center;padding:40px 20px;text-align:center;color:#fff;">
+  <div>
+    {% if bureau_logo %}<img src="/uploads/logos/{{ bureau_logo }}" style="width:80px;height:80px;border-radius:50%;border:4px solid rgba(255,255,255,.4);margin-bottom:20px;object-fit:cover;"/>{% else %}<div style="font-size:64px;margin-bottom:16px;">💍</div>{% endif %}
+    <h1 style="font-family:'Playfair Display',serif;font-size:42px;margin-bottom:12px;">{{ bureau_name }}</h1>
+    <p style="font-size:18px;opacity:.9;margin-bottom:8px;">{{ bureau_tagline }}</p>
+    <p style="font-size:14px;opacity:.75;margin-bottom:32px;">{{ bureau_city }} · Trusted Matrimonial Services</p>
+    <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;">
+      <a href="{{ url_for('public_register') }}" class="btn btn-lg" style="background:white;color:var(--primary);border:none;font-weight:600;"><i class="fas fa-user-plus"></i> Register Now</a>
+      <a href="{{ url_for('auth_login') }}" class="btn btn-lg" style="background:rgba(255,255,255,.15);color:white;border:2px solid rgba(255,255,255,.4);"><i class="fas fa-lock"></i> Admin Login</a>
+    </div>
+  </div>
+</div>
+<div style="max-width:900px;margin:0 auto;padding:60px 20px;text-align:center;">
+  <h2 style="font-family:'Playfair Display',serif;font-size:30px;color:#1a202c;margin-bottom:40px;">Why Choose Us?</h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px;">
+    {% for icon, title, desc in [('heart','Trusted Community','Exclusively serving Sindhi Samaj families in Surat and beyond'),('shield-alt','Safe & Confidential','Your profile is reviewed before being shared with genuine prospects'),('file-pdf','Professional Biodata','Beautiful PDF biodata generated automatically from your profile'),('users','Verified Profiles','Every profile is manually verified by our experienced team')] %}
+    <div style="padding:28px;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 2px 12px rgba(0,0,0,.06);">
+      <div style="width:52px;height:52px;background:#fdf1f0;border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:22px;color:#c0392b;"><i class="fas fa-{{ icon }}"></i></div>
+      <h3 style="font-size:16px;font-weight:600;margin-bottom:8px;">{{ title }}</h3>
+      <p style="font-size:13px;color:#64748b;line-height:1.6;">{{ desc }}</p>
+    </div>
+    {% endfor %}
+  </div>
+  <div style="margin-top:48px;background:linear-gradient(135deg,#fdf1f0,#fff5f0);border-radius:16px;padding:40px;">
+    <h2 style="font-family:'Playfair Display',serif;font-size:26px;margin-bottom:12px;">Ready to find your life partner?</h2>
+    <p style="color:#64748b;margin-bottom:24px;">Register today – it's free, simple, and completely confidential.</p>
+    <a href="{{ url_for('public_register') }}" class="btn btn-primary btn-lg"><i class="fas fa-heart"></i> Start Your Registration</a>
+  </div>
+  <div style="margin-top:40px;font-size:12px;color:#94a3b8;">
+    {{ bureau_name }} · {{ bureau_address }}<br/>
+    {% if bureau_phone %}{{ bureau_phone }} · {% endif %}{{ bureau_email }}<br/>
+    <span style="margin-top:8px;display:block;">⚡ Powered by <strong style="color:#c0392b;">Serenia Tech</strong></span>
+  </div>
+</div>
+</body>
+</html>

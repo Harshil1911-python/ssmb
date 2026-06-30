@@ -1,0 +1,327 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ profile.full_name }} – Profile{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-title">{{ profile.full_name }}</div>
+    <div class="page-subtitle">{{ profile.profile_id }} · Registered {{ profile.registration_date|datefmt }}</div>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('admin_profiles') }}" class="btn btn-outline"><i class="fas fa-arrow-left"></i> Back</a>
+    <a href="{{ url_for('admin_edit_profile', pid=profile.id) }}" class="btn btn-primary"><i class="fas fa-edit"></i> Edit</a>
+    <a href="{{ url_for('admin_biodata_pdf', pid=profile.id) }}" class="btn btn-info" target="_blank"><i class="fas fa-file-pdf"></i> PDF Biodata</a>
+    <a href="{{ url_for('admin_matches', pid=profile.id) }}" class="btn btn-success"><i class="fas fa-heart"></i> Find Matches</a>
+    <button class="btn btn-outline" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+  </div>
+</div>
+
+<!-- Profile Header Card -->
+<div class="card mb-24">
+  <div class="card-body">
+    <div class="profile-detail-header">
+      <!-- Photo -->
+      <div style="display:flex;flex-direction:column;gap:12px;align-items:center;">
+        {% if profile.profile_photo %}
+          <img src="/uploads/photos/{{ profile.profile_photo }}" class="profile-photo-large" id="mainPhoto"/>
+        {% else %}
+          <div class="profile-photo-placeholder"><i class="fas fa-user"></i></div>
+        {% endif %}
+        <!-- Biodata Image Button -->
+        {% if profile.biodata_image %}
+        <button class="btn btn-outline btn-sm" onclick="showBiodataImage()" style="width:100%;"><i class="fas fa-image"></i> View Biodata Image</button>
+        {% endif %}
+      </div>
+
+      <!-- Info -->
+      <div class="profile-meta">
+        <div class="profile-name">{{ profile.full_name }}</div>
+        <div class="profile-badges">
+          <span class="badge badge-{{ profile.gender|lower }}">
+            <i class="fas fa-{{ 'male' if profile.gender=='Male' else 'female' }}"></i> {{ profile.gender }}
+          </span>
+          <span class="badge badge-{{ profile.approval_status }}">{{ profile.approval_status.title() }}</span>
+          <span class="badge badge-{{ profile.status }}">{{ profile.status.title() }}</span>
+          {% if profile.is_verified %}<span class="badge badge-verified"><i class="fas fa-check-circle"></i> Verified</span>{% endif %}
+        </div>
+        <div class="profile-quick-info">
+          {% if profile.age %}<div class="quick-info-item"><i class="fas fa-birthday-cake"></i>{{ profile.age }} Years</div>{% endif %}
+          {% if profile.height_ft %}<div class="quick-info-item"><i class="fas fa-ruler-vertical"></i>{{ profile.height_ft }}</div>{% endif %}
+          {% if profile.city %}<div class="quick-info-item"><i class="fas fa-map-marker-alt"></i>{{ profile.city }}{% if profile.state %}, {{ profile.state }}{% endif %}</div>{% endif %}
+          {% if profile.religion %}<div class="quick-info-item"><i class="fas fa-om"></i>{{ profile.religion }} / {{ profile.caste }}</div>{% endif %}
+          {% if profile.education %}<div class="quick-info-item"><i class="fas fa-graduation-cap"></i>{{ profile.education }}</div>{% endif %}
+          {% if profile.occupation %}<div class="quick-info-item"><i class="fas fa-briefcase"></i>{{ profile.occupation }}</div>{% endif %}
+          {% if profile.annual_income %}<div class="quick-info-item"><i class="fas fa-rupee-sign"></i>{{ profile.annual_income }}</div>{% endif %}
+          {% if profile.mobile %}<div class="quick-info-item"><i class="fas fa-phone"></i>{{ profile.mobile }}</div>{% endif %}
+        </div>
+
+        <div class="profile-actions">
+          <button class="btn btn-outline btn-sm" onclick="toggleShortlist({{ profile.id }}, this)">
+            <i class="{{ 'fas text-warning' if shortlisted else 'far' }} fa-star"></i>
+            {{ 'Shortlisted' if shortlisted else 'Shortlist' }}
+          </button>
+          {% if profile.mobile or profile.whatsapp %}
+          <button class="btn btn-success btn-sm" onclick="shareWhatsApp('{{ profile.profile_id }}','{{ profile.full_name }}','{{ profile.whatsapp or profile.mobile }}')">
+            <i class="fab fa-whatsapp"></i> Share on WhatsApp
+          </button>
+          {% endif %}
+          {% if profile.approval_status == 'pending' %}
+          <form method="POST" action="{{ url_for('admin_approve_profile', pid=profile.id) }}" style="display:inline;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <button type="submit" class="btn btn-success btn-sm"><i class="fas fa-check"></i> Approve</button>
+          </form>
+          <form method="POST" action="{{ url_for('admin_reject_profile', pid=profile.id) }}" style="display:inline;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-times"></i> Reject</button>
+          </form>
+          {% endif %}
+          <form method="POST" action="{{ url_for('admin_delete_profile', pid=profile.id) }}" id="delForm" style="display:inline;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <button type="button" class="btn btn-danger btn-sm" onclick="confirmDelete('delForm','Move this profile to recycle bin?')">
+              <i class="fas fa-trash"></i> Delete
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Biodata Image Modal -->
+{% if profile.biodata_image %}
+<div id="bioimgModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:999;align-items:center;justify-content:center;padding:20px;">
+  <div style="position:relative;max-width:840px;width:100%;">
+    <button onclick="document.getElementById('bioimgModal').style.display='none'" style="position:absolute;top:-16px;right:0;background:white;border:none;border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:18px;z-index:10;">×</button>
+    <div class="biodata-image-frame">
+      <img src="{{ url_for('admin_biodata_image', pid=profile.id) }}" alt="Biodata Image" loading="lazy"/>
+    </div>
+    <div style="text-align:center;margin-top:12px;">
+      <a href="{{ url_for('admin_biodata_image', pid=profile.id) }}" download class="btn btn-primary btn-sm"><i class="fas fa-download"></i> Download</a>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Tabs -->
+<div style="display:flex;gap:4px;margin-bottom:16px;flex-wrap:wrap;" id="tabBtns">
+  <button class="btn btn-primary btn-sm tab-btn active" data-tab="personal">Personal</button>
+  <button class="btn btn-outline btn-sm tab-btn" data-tab="education">Education & Career</button>
+  <button class="btn btn-outline btn-sm tab-btn" data-tab="family">Family</button>
+  <button class="btn btn-outline btn-sm tab-btn" data-tab="astro">Astrology</button>
+  <button class="btn btn-outline btn-sm tab-btn" data-tab="contact">Contact</button>
+  <button class="btn btn-outline btn-sm tab-btn" data-tab="expectations">Expectations</button>
+  <button class="btn btn-outline btn-sm tab-btn" data-tab="photos">Photos & Docs</button>
+</div>
+
+<!-- Tab: Personal -->
+<div class="tab-content card" id="tab-personal">
+  <div class="card-header"><span class="card-title"><i class="fas fa-user" style="color:var(--primary);"></i> Personal Details</span></div>
+  <div class="card-body">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 40px;">
+      <table class="info-table">
+        <tr><td>Full Name</td><td><strong>{{ profile.full_name }}</strong></td></tr>
+        <tr><td>Date of Birth</td><td>{{ profile.birth_date|datefmt if profile.birth_date else '—' }}</td></tr>
+        <tr><td>Age</td><td>{{ profile.age or '—' }} Years</td></tr>
+        <tr><td>Birth Time</td><td>{{ profile.birth_time or '—' }}</td></tr>
+        <tr><td>Birth Place</td><td>{{ profile.birth_place or '—' }}</td></tr>
+        <tr><td>Marital Status</td><td>{{ profile.marital_status or '—' }}</td></tr>
+        <tr><td>Blood Group</td><td>{{ profile.blood_group or '—' }}</td></tr>
+      </table>
+      <table class="info-table">
+        <tr><td>Height</td><td>{{ profile.height_ft or '—' }} ({{ profile.height_cm or '—' }} cm)</td></tr>
+        <tr><td>Weight</td><td>{{ (profile.weight_kg|string + ' Kg') if profile.weight_kg else '—' }}</td></tr>
+        <tr><td>Complexion</td><td>{{ profile.complexion or '—' }}</td></tr>
+        <tr><td>Diet</td><td>{{ profile.diet or '—' }}</td></tr>
+        <tr><td>Smoking</td><td>{{ profile.smoking or 'No' }}</td></tr>
+        <tr><td>Drinking</td><td>{{ profile.drinking or 'No' }}</td></tr>
+        <tr><td>Languages</td><td>{{ profile.languages or '—' }}</td></tr>
+      </table>
+    </div>
+    {% if profile.hobbies %}
+    <div class="divider"></div>
+    <strong style="font-size:12.5px;color:var(--text-secondary);">Hobbies & Interests</strong>
+    <p style="margin-top:6px;font-size:13.5px;">{{ profile.hobbies }}</p>
+    {% endif %}
+    {% if profile.about_me %}
+    <div class="divider"></div>
+    <strong style="font-size:12.5px;color:var(--text-secondary);">About Me</strong>
+    <p style="margin-top:6px;font-size:13.5px;">{{ profile.about_me }}</p>
+    {% endif %}
+    {% if profile.notes %}
+    <div class="divider"></div>
+    <strong style="font-size:12.5px;color:var(--text-secondary);"><i class="fas fa-lock"></i> Admin Notes (Private)</strong>
+    <p style="margin-top:6px;font-size:13px;color:var(--text-secondary);background:var(--surface2);padding:10px;border-radius:8px;">{{ profile.notes }}</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Tab: Education -->
+<div class="tab-content card" id="tab-education" style="display:none;">
+  <div class="card-header"><span class="card-title"><i class="fas fa-graduation-cap" style="color:var(--primary);"></i> Education & Career</span></div>
+  <div class="card-body">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 40px;">
+      <table class="info-table">
+        <tr><td>Education</td><td>{{ profile.education or '—' }}</td></tr>
+        <tr><td>Specialization</td><td>{{ profile.education_detail or '—' }}</td></tr>
+        <tr><td>Institution</td><td>{{ profile.institution or '—' }}</td></tr>
+      </table>
+      <table class="info-table">
+        <tr><td>Occupation</td><td>{{ profile.occupation or '—' }}</td></tr>
+        <tr><td>Details</td><td>{{ profile.occupation_detail or '—' }}</td></tr>
+        <tr><td>Employer / Company</td><td>{{ profile.employer or '—' }}</td></tr>
+        <tr><td>Annual Income</td><td>{{ profile.annual_income or '—' }}</td></tr>
+        <tr><td>Business Type</td><td>{{ profile.business_type or '—' }}</td></tr>
+        <tr><td>Business Location</td><td>{{ profile.business_location or '—' }}</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Tab: Family -->
+<div class="tab-content card" id="tab-family" style="display:none;">
+  <div class="card-header"><span class="card-title"><i class="fas fa-home" style="color:var(--primary);"></i> Family Details</span></div>
+  <div class="card-body">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 40px;">
+      <table class="info-table">
+        <tr><td>Father's Name</td><td>{{ profile.father_name or '—' }}</td></tr>
+        <tr><td>Father's Occupation</td><td>{{ profile.father_occupation or '—' }}</td></tr>
+        <tr><td>Mother's Name</td><td>{{ profile.mother_name or '—' }}</td></tr>
+        <tr><td>Mother's Occupation</td><td>{{ profile.mother_occupation or '—' }}</td></tr>
+        <tr><td>Native Place</td><td>{{ profile.native_place or '—' }}</td></tr>
+      </table>
+      <table class="info-table">
+        <tr><td>Brothers</td><td>{{ profile.brothers or 0 }} ({{ profile.brothers_married or 0 }} Married)</td></tr>
+        <tr><td>Sisters</td><td>{{ profile.sisters or 0 }} ({{ profile.sisters_married or 0 }} Married)</td></tr>
+        <tr><td>Family Type</td><td>{{ profile.family_type or '—' }}</td></tr>
+        <tr><td>Family Status</td><td>{{ profile.family_status or '—' }}</td></tr>
+        <tr><td>Family Values</td><td>{{ profile.family_values or '—' }}</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Tab: Astrology -->
+<div class="tab-content card" id="tab-astro" style="display:none;">
+  <div class="card-header"><span class="card-title"><i class="fas fa-star-and-crescent" style="color:var(--primary);"></i> Religion & Astrology</span></div>
+  <div class="card-body">
+    <table class="info-table" style="max-width:500px;">
+      <tr><td>Religion</td><td>{{ profile.religion or '—' }}</td></tr>
+      <tr><td>Caste</td><td>{{ profile.caste or '—' }}</td></tr>
+      <tr><td>Sub-Caste</td><td>{{ profile.sub_caste or '—' }}</td></tr>
+      <tr><td>Gotra</td><td>{{ profile.gotra or '—' }}</td></tr>
+      <tr><td>Rashi (Moon Sign)</td><td>{{ profile.rashi or '—' }}</td></tr>
+      <tr><td>Nakshatra</td><td>{{ profile.nakshatra or '—' }}</td></tr>
+      <tr><td>Manglik</td><td>{{ profile.manglik or '—' }}</td></tr>
+      <tr><td>Horoscope Match Required</td><td>{{ 'Yes' if profile.horoscope_match_required else 'No' }}</td></tr>
+    </table>
+    {% if profile.horoscope_file %}
+    <div style="margin-top:16px;">
+      <a href="/uploads/documents/{{ profile.horoscope_file }}" class="btn btn-outline btn-sm" target="_blank">
+        <i class="fas fa-file-alt"></i> View Horoscope Document
+      </a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Tab: Contact -->
+<div class="tab-content card" id="tab-contact" style="display:none;">
+  <div class="card-header"><span class="card-title"><i class="fas fa-address-card" style="color:var(--primary);"></i> Contact & Address</span></div>
+  <div class="card-body">
+    <table class="info-table" style="max-width:500px;">
+      <tr><td>Mobile</td><td><a href="tel:{{ profile.mobile }}">{{ profile.mobile or '—' }}</a></td></tr>
+      <tr><td>Mobile 2</td><td>{{ profile.mobile2 or '—' }}</td></tr>
+      <tr><td>WhatsApp</td><td>{{ profile.whatsapp or '—' }}</td></tr>
+      <tr><td>Email</td><td>{{ profile.email or '—' }}</td></tr>
+      <tr><td>Address</td><td>{{ profile.address or '—' }}</td></tr>
+      <tr><td>City</td><td>{{ profile.city or '—' }}</td></tr>
+      <tr><td>State</td><td>{{ profile.state or '—' }}</td></tr>
+      <tr><td>Pincode</td><td>{{ profile.pincode or '—' }}</td></tr>
+      <tr><td>Country</td><td>{{ profile.country or 'India' }}</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- Tab: Expectations -->
+<div class="tab-content card" id="tab-expectations" style="display:none;">
+  <div class="card-header"><span class="card-title"><i class="fas fa-heart" style="color:var(--primary);"></i> Partner Expectations</span></div>
+  <div class="card-body">
+    <table class="info-table" style="max-width:500px;">
+      <tr><td>Age Range</td><td>{{ profile.expected_age_min or '—' }} – {{ profile.expected_age_max or '—' }} Years</td></tr>
+      <tr><td>Height Range</td><td>{{ profile.expected_height_min or '—' }} – {{ profile.expected_height_max or '—' }} cm</td></tr>
+      <tr><td>Education</td><td>{{ profile.expected_education or '—' }}</td></tr>
+      <tr><td>Occupation</td><td>{{ profile.expected_occupation or '—' }}</td></tr>
+      <tr><td>Income</td><td>{{ profile.expected_income or '—' }}</td></tr>
+      <tr><td>City / Location</td><td>{{ profile.expected_city or '—' }}</td></tr>
+      <tr><td>Caste Preference</td><td>{{ profile.expected_caste or 'No preference' }}</td></tr>
+    </table>
+    {% if profile.partner_expectations %}
+    <div class="divider"></div>
+    <strong style="font-size:12.5px;color:var(--text-secondary);">Additional Expectations</strong>
+    <p style="margin-top:8px;font-size:13.5px;">{{ profile.partner_expectations }}</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Tab: Photos & Docs -->
+<div class="tab-content card" id="tab-photos" style="display:none;">
+  <div class="card-header"><span class="card-title"><i class="fas fa-images" style="color:var(--primary);"></i> Photos & Documents</span></div>
+  <div class="card-body">
+    <h4 style="font-size:13px;color:var(--text-secondary);margin-bottom:12px;">PHOTOS</h4>
+    <div class="photo-gallery">
+      {% if profile.profile_photo %}
+      <div class="photo-thumb" onclick="window.open('/uploads/photos/{{ profile.profile_photo }}','_blank')">
+        <img src="/uploads/photos/{{ profile.profile_photo }}" alt="Primary photo"/>
+        <div style="position:absolute;bottom:4px;left:4px;background:var(--primary);color:#fff;font-size:9px;padding:2px 6px;border-radius:4px;">PRIMARY</div>
+      </div>
+      {% endif %}
+      {% for photo in photos %}
+      <div class="photo-thumb" onclick="window.open('/uploads/photos/{{ photo.filename }}','_blank')">
+        <img src="/uploads/photos/{{ photo.filename }}" alt="Photo" loading="lazy"/>
+        <button class="delete-photo" onclick="event.stopPropagation();deletePhoto({{ photo.id }}, this)"><i class="fas fa-times"></i></button>
+      </div>
+      {% endfor %}
+    </div>
+    {% if profile.biodata_image %}
+    <div class="divider"></div>
+    <h4 style="font-size:13px;color:var(--text-secondary);margin-bottom:12px;">BIODATA IMAGE</h4>
+    <div style="max-width:300px;">
+      <img src="{{ url_for('admin_biodata_image', pid=profile.id) }}" style="width:100%;border-radius:var(--radius);border:1px solid var(--border);" onclick="showBiodataImage()" loading="lazy"/>
+    </div>
+    {% endif %}
+    {% if documents %}
+    <div class="divider"></div>
+    <h4 style="font-size:13px;color:var(--text-secondary);margin-bottom:12px;">DOCUMENTS</h4>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      {% for doc in documents %}
+      <a href="/uploads/documents/{{ doc.filename }}" target="_blank" class="btn btn-outline btn-sm" style="width:fit-content;">
+        <i class="fas fa-file-alt"></i> {{ doc.original_name or doc.filename }} ({{ doc.doc_type or 'document' }})
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}
+{% block extra_js %}
+<script>
+// Tabs
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.tab-btn').forEach(b => {
+      b.classList.remove('btn-primary','active');
+      b.classList.add('btn-outline');
+    });
+    this.classList.add('btn-primary','active');
+    this.classList.remove('btn-outline');
+    document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+    document.getElementById('tab-' + this.dataset.tab).style.display = 'block';
+  });
+});
+
+function showBiodataImage() {
+  const m = document.getElementById('bioimgModal');
+  if (m) m.style.display = 'flex';
+}
+</script>
+{% endblock %}
